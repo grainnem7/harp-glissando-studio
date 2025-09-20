@@ -10,10 +10,10 @@
     "deploy": "npm run build && gh-pages -d dist"
   },
   "dependencies": {
-    "@rollup/rollup-win32-x64-msvc": "^4.41.1",
     "react": "^18.2.0",
     "react-dom": "^18.2.0",
-    "tone": "^14.7.77"
+    "tone": "^14.7.77",
+    "verovio": "^5.6.0"
   },
   "devDependencies": {
     "@types/react": "^18.2.43",
