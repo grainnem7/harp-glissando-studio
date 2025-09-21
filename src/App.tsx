@@ -7,7 +7,8 @@ import LeverHarpDiagram from './components/LeverHarpDiagram'
 import RangeSelector from './components/RangeSelector'
 import LoadingScreen from './components/LoadingScreen'
 import ScaleDisplay from './components/ScaleDisplay'
-import EnhancedScoreEditor from './components/EnhancedScoreEditor'
+import WorkingScoreEditor from './components/WorkingScoreEditor'
+import VexFlowInteractiveEditor from './components/VexFlowInteractiveEditor'
 import { PedalPositions, PedalNote, PedalPosition, HarpMode, LeverHarpString } from './types'
 import { useAudioEngine } from './hooks/useAudioEngine'
 import { HarpRange, generateLeverHarpStrings } from './utils/musicTheory'
@@ -22,7 +23,7 @@ const initialPedals: PedalPositions = {
   A: 'natural'
 }
 
-type ViewMode = 'harp' | 'score'
+type ViewMode = 'harp' | 'score' | 'vexflow'
 
 function App() {
   const [pedalPositions, setPedalPositions] = useState<PedalPositions>(initialPedals)
@@ -85,13 +86,35 @@ function App() {
 
   return (
     <div className="app">
-      <LoadingScreen 
+      {/* <LoadingScreen
         isLoading={!audioEngine.isLoaded}
-        // message={audioEngine.isAudioStarted ? "Loading..." : "Tap to start audio"}
-      />
-      
+      /> */}
+
       <div className="app-header">
         <h1 className="app-title">Harp Glissando Studio</h1>
+
+        {/* VexFlow Editor Button */}
+        <a
+          href="/vexflow-editor.html"
+          target="_blank"
+          rel="noopener noreferrer"
+          style={{
+            position: 'absolute',
+            top: '60px',
+            right: '10px',
+            padding: '8px 15px',
+            background: '#9c27b0',
+            color: 'white',
+            textDecoration: 'none',
+            borderRadius: '5px',
+            fontSize: '14px',
+            fontWeight: 'bold',
+            zIndex: 100,
+            boxShadow: '0 2px 5px rgba(0,0,0,0.2)'
+          }}
+        >
+          VexFlow Editor ↗
+        </a>
 
         <div className="header-controls">
           {/* View Mode Toggle */}
@@ -107,6 +130,13 @@ function App() {
               onClick={() => setViewMode('score')}
             >
               Score Editor
+            </button>
+            <button
+              className={`mode-btn ${viewMode === 'vexflow' ? 'active' : ''}`}
+              onClick={() => setViewMode('vexflow')}
+              style={{ background: viewMode === 'vexflow' ? '#9c27b0' : undefined }}
+            >
+              VexFlow
             </button>
           </div>
 
@@ -198,8 +228,10 @@ function App() {
             </div>
           )}
         </>
+      ) : viewMode === 'vexflow' ? (
+        <VexFlowInteractiveEditor />
       ) : (
-        <EnhancedScoreEditor />
+        <WorkingScoreEditor />
       )}
     </div>
   )
