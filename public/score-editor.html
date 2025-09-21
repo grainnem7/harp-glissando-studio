@@ -1,0 +1,464 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Score Editor - Harp Glissando Studio</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: #f5f5f5;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background: white;
+            padding: 30px;
+            border-radius: 10px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+
+        h1 {
+            color: #333;
+            margin-bottom: 20px;
+        }
+
+        .controls {
+            background: #f9f9f9;
+            padding: 20px;
+            border-radius: 8px;
+            margin-bottom: 30px;
+            display: flex;
+            gap: 20px;
+            flex-wrap: wrap;
+            align-items: flex-end;
+        }
+
+        .control-group {
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+        }
+
+        label {
+            font-size: 14px;
+            color: #666;
+            font-weight: 500;
+        }
+
+        select, button {
+            padding: 8px 15px;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+            font-size: 14px;
+            background: white;
+            cursor: pointer;
+        }
+
+        button {
+            background: #4CAF50;
+            color: white;
+            border: none;
+        }
+
+        button:hover {
+            background: #45a049;
+        }
+
+        button.danger {
+            background: #f44336;
+        }
+
+        button.danger:hover {
+            background: #da190b;
+        }
+
+        .staff-container {
+            background: white;
+            border: 2px solid #ddd;
+            border-radius: 8px;
+            padding: 20px;
+            overflow-x: auto;
+            cursor: crosshair;
+        }
+
+        .note-display {
+            margin-top: 20px;
+            padding: 15px;
+            background: #f0f0f0;
+            border-radius: 8px;
+        }
+
+        .note-list {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+            margin-top: 10px;
+        }
+
+        .note-item {
+            padding: 5px 10px;
+            background: white;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+            font-size: 14px;
+        }
+
+        .instructions {
+            margin-top: 20px;
+            padding: 15px;
+            background: #e3f2fd;
+            border-radius: 8px;
+            color: #1976d2;
+        }
+
+        #staff {
+            min-height: 300px;
+            position: relative;
+        }
+
+        .hover-note {
+            opacity: 0.4;
+            fill: #888;
+        }
+
+        .placed-note {
+            cursor: pointer;
+        }
+
+        .placed-note:hover {
+            opacity: 0.7;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🎼 Interactive Score Editor</h1>
+
+        <div class="controls">
+            <div class="control-group">
+                <label>Pitch:</label>
+                <select id="pitch">
+                    <option value="C">C</option>
+                    <option value="D">D</option>
+                    <option value="E">E</option>
+                    <option value="F">F</option>
+                    <option value="G">G</option>
+                    <option value="A">A</option>
+                    <option value="B">B</option>
+                </select>
+            </div>
+
+            <div class="control-group">
+                <label>Octave:</label>
+                <select id="octave">
+                    <option value="3">3</option>
+                    <option value="4" selected>4</option>
+                    <option value="5">5</option>
+                    <option value="6">6</option>
+                </select>
+            </div>
+
+            <div class="control-group">
+                <label>Duration:</label>
+                <select id="duration">
+                    <option value="whole">Whole</option>
+                    <option value="half">Half</option>
+                    <option value="quarter" selected>Quarter</option>
+                    <option value="eighth">Eighth</option>
+                    <option value="sixteenth">Sixteenth</option>
+                </select>
+            </div>
+
+            <div class="control-group">
+                <label>Accidental:</label>
+                <select id="accidental">
+                    <option value="">None</option>
+                    <option value="sharp">Sharp ♯</option>
+                    <option value="flat">Flat ♭</option>
+                </select>
+            </div>
+
+            <button onclick="addNote()">Add Note</button>
+            <button class="danger" onclick="clearAll()">Clear All</button>
+        </div>
+
+        <div class="staff-container">
+            <svg id="staff" width="100%" height="300" viewBox="0 0 1000 300">
+                <!-- Staff lines -->
+                <g id="staffLines">
+                    <line x1="50" y1="100" x2="950" y2="100" stroke="black" stroke-width="1"/>
+                    <line x1="50" y1="120" x2="950" y2="120" stroke="black" stroke-width="1"/>
+                    <line x1="50" y1="140" x2="950" y2="140" stroke="black" stroke-width="1"/>
+                    <line x1="50" y1="160" x2="950" y2="160" stroke="black" stroke-width="1"/>
+                    <line x1="50" y1="180" x2="950" y2="180" stroke="black" stroke-width="1"/>
+                </g>
+
+                <!-- Bar lines -->
+                <line x1="50" y1="100" x2="50" y2="180" stroke="black" stroke-width="2"/>
+                <line x1="950" y1="100" x2="950" y2="180" stroke="black" stroke-width="2"/>
+
+                <!-- Clef -->
+                <text x="70" y="155" font-size="50" fill="black">𝄞</text>
+
+                <!-- Time signature -->
+                <text x="130" y="125" font-size="20" fill="black" text-anchor="middle">4</text>
+                <text x="130" y="165" font-size="20" fill="black" text-anchor="middle">4</text>
+
+                <!-- Notes container -->
+                <g id="notesContainer"></g>
+
+                <!-- Hover preview -->
+                <g id="hoverPreview" style="display: none;">
+                    <ellipse rx="7" ry="5" class="hover-note" transform="rotate(-20 0 0)"/>
+                </g>
+            </svg>
+        </div>
+
+        <div class="note-display">
+            <h3>Notes:</h3>
+            <div id="noteList" class="note-list">
+                <span style="color: #999;">No notes added yet</span>
+            </div>
+        </div>
+
+        <div class="instructions">
+            <strong>Instructions:</strong> Click on the staff to place notes at that position, or use the controls above to add notes. Click on existing notes to remove them.
+        </div>
+    </div>
+
+    <script>
+        let notes = [];
+        let nextX = 200;
+        let hovering = false;
+
+        const staff = document.getElementById('staff');
+        const notesContainer = document.getElementById('notesContainer');
+        const hoverPreview = document.getElementById('hoverPreview');
+
+        // Pitch to Y position mapping
+        const pitchMap = {
+            'C6': 70,
+            'B5': 80,
+            'A5': 90,
+            'G5': 100,
+            'F5': 110,
+            'E5': 120,
+            'D5': 130,
+            'C5': 140,
+            'B4': 150,
+            'A4': 160,
+            'G4': 170,
+            'F4': 180,
+            'E4': 190,
+            'D4': 200,
+            'C4': 210,
+            'B3': 220,
+            'A3': 230
+        };
+
+        // Add note function
+        function addNote() {
+            const pitch = document.getElementById('pitch').value;
+            const octave = document.getElementById('octave').value;
+            const duration = document.getElementById('duration').value;
+            const accidental = document.getElementById('accidental').value;
+
+            const noteKey = pitch + octave;
+            const y = pitchMap[noteKey] || 140;
+
+            const note = {
+                id: Date.now(),
+                pitch,
+                octave,
+                duration,
+                accidental,
+                x: nextX,
+                y
+            };
+
+            notes.push(note);
+            nextX += 60;
+            renderNotes();
+        }
+
+        // Clear all notes
+        function clearAll() {
+            notes = [];
+            nextX = 200;
+            renderNotes();
+        }
+
+        // Render all notes
+        function renderNotes() {
+            notesContainer.innerHTML = '';
+
+            notes.forEach(note => {
+                const noteGroup = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+                noteGroup.setAttribute('class', 'placed-note');
+                noteGroup.setAttribute('data-id', note.id);
+                noteGroup.onclick = () => removeNote(note.id);
+
+                // Add leger lines if needed
+                if (note.y >= 210) {
+                    const leger = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+                    leger.setAttribute('x1', note.x - 15);
+                    leger.setAttribute('y1', 210);
+                    leger.setAttribute('x2', note.x + 15);
+                    leger.setAttribute('y2', 210);
+                    leger.setAttribute('stroke', 'black');
+                    leger.setAttribute('stroke-width', '1');
+                    noteGroup.appendChild(leger);
+                }
+
+                // Accidental
+                if (note.accidental) {
+                    const acc = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+                    acc.setAttribute('x', note.x - 20);
+                    acc.setAttribute('y', note.y + 5);
+                    acc.setAttribute('font-size', '16');
+                    acc.textContent = note.accidental === 'sharp' ? '♯' : '♭';
+                    noteGroup.appendChild(acc);
+                }
+
+                // Note head
+                const noteHead = document.createElementNS('http://www.w3.org/2000/svg', 'ellipse');
+                noteHead.setAttribute('cx', note.x);
+                noteHead.setAttribute('cy', note.y);
+                noteHead.setAttribute('rx', '7');
+                noteHead.setAttribute('ry', '5');
+                noteHead.setAttribute('fill', (note.duration === 'whole' || note.duration === 'half') ? 'none' : 'black');
+                noteHead.setAttribute('stroke', 'black');
+                noteHead.setAttribute('stroke-width', (note.duration === 'whole' || note.duration === 'half') ? '2' : '1');
+                noteHead.setAttribute('transform', `rotate(-20 ${note.x} ${note.y})`);
+                noteGroup.appendChild(noteHead);
+
+                // Stem
+                if (note.duration !== 'whole') {
+                    const stem = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+                    const stemUp = note.y > 140;
+                    stem.setAttribute('x1', note.x + (stemUp ? 7 : -7));
+                    stem.setAttribute('y1', note.y);
+                    stem.setAttribute('x2', note.x + (stemUp ? 7 : -7));
+                    stem.setAttribute('y2', note.y + (stemUp ? -35 : 35));
+                    stem.setAttribute('stroke', 'black');
+                    stem.setAttribute('stroke-width', '1.5');
+                    noteGroup.appendChild(stem);
+
+                    // Flags for eighth and sixteenth notes
+                    if (note.duration === 'eighth' || note.duration === 'sixteenth') {
+                        const flag = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+                        const flagY = note.y + (stemUp ? -35 : 35);
+                        flag.setAttribute('d', `M ${note.x + (stemUp ? 7 : -7)} ${flagY} q 0 ${stemUp ? 15 : -15} 12 ${stemUp ? 10 : -10}`);
+                        flag.setAttribute('fill', 'none');
+                        flag.setAttribute('stroke', 'black');
+                        flag.setAttribute('stroke-width', '2');
+                        noteGroup.appendChild(flag);
+                    }
+                }
+
+                notesContainer.appendChild(noteGroup);
+            });
+
+            // Update note list
+            const noteList = document.getElementById('noteList');
+            if (notes.length === 0) {
+                noteList.innerHTML = '<span style="color: #999;">No notes added yet</span>';
+            } else {
+                noteList.innerHTML = notes.map(n =>
+                    `<span class="note-item">${n.pitch}${n.accidental ? (n.accidental === 'sharp' ? '♯' : '♭') : ''}${n.octave}</span>`
+                ).join('');
+            }
+        }
+
+        // Remove note
+        function removeNote(id) {
+            notes = notes.filter(n => n.id !== id);
+            if (notes.length === 0) {
+                nextX = 200;
+            }
+            renderNotes();
+        }
+
+        // Mouse move handler
+        staff.addEventListener('mousemove', (e) => {
+            const rect = staff.getBoundingClientRect();
+            const x = e.clientX - rect.left;
+            const y = e.clientY - rect.top;
+
+            // Scale to viewBox coordinates
+            const svgX = (x / rect.width) * 1000;
+            const svgY = (y / rect.height) * 300;
+
+            if (svgX >= 180 && svgX <= 900 && svgY >= 70 && svgY <= 230) {
+                hoverPreview.style.display = 'block';
+                hoverPreview.firstElementChild.setAttribute('cx', nextX);
+
+                // Snap to nearest line/space
+                const snappedY = Math.round(svgY / 10) * 10;
+                hoverPreview.firstElementChild.setAttribute('cy', snappedY);
+            } else {
+                hoverPreview.style.display = 'none';
+            }
+        });
+
+        staff.addEventListener('mouseleave', () => {
+            hoverPreview.style.display = 'none';
+        });
+
+        // Click to place note
+        staff.addEventListener('click', (e) => {
+            const rect = staff.getBoundingClientRect();
+            const x = e.clientX - rect.left;
+            const y = e.clientY - rect.top;
+
+            // Scale to viewBox coordinates
+            const svgX = (x / rect.width) * 1000;
+            const svgY = (y / rect.height) * 300;
+
+            if (svgX >= 180 && svgX <= 900 && svgY >= 70 && svgY <= 230) {
+                // Find closest pitch
+                const snappedY = Math.round(svgY / 10) * 10;
+                let closestPitch = 'C';
+                let closestOctave = '4';
+                let minDiff = 999;
+
+                for (const [key, yPos] of Object.entries(pitchMap)) {
+                    const diff = Math.abs(yPos - snappedY);
+                    if (diff < minDiff) {
+                        minDiff = diff;
+                        closestPitch = key[0];
+                        closestOctave = key[key.length - 1];
+                    }
+                }
+
+                // Add the note
+                const note = {
+                    id: Date.now(),
+                    pitch: closestPitch,
+                    octave: closestOctave,
+                    duration: document.getElementById('duration').value,
+                    accidental: document.getElementById('accidental').value,
+                    x: nextX,
+                    y: snappedY
+                };
+
+                notes.push(note);
+                nextX += 60;
+                renderNotes();
+            }
+        });
+
+        // Initial render
+        renderNotes();
+    </script>
+</body>
+</html>

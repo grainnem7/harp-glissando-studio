@@ -7,6 +7,8 @@ interface Note {
   accidental: string;
   isRest: boolean;
   measureNumber?: number;
+  isChord?: boolean;
+  chordNotes?: Array<{pitch: string, octave: string, accidental: string}>;
 }
 
 interface TimeSignatureChange {
@@ -25,6 +27,9 @@ const EnhancedScoreEditor: React.FC = () => {
   const [currentTimeSignature, setCurrentTimeSignature] = useState('4/4');
   const [timeSignatureChanges, setTimeSignatureChanges] = useState<TimeSignatureChange[]>([]);
   const [nextMeasureTimeSignature, setNextMeasureTimeSignature] = useState('4/4');
+  const [isChordMode, setIsChordMode] = useState(false);
+  const [chordNotes, setChordNotes] = useState<Array<{pitch: string, octave: string, accidental: string}>>([]);
+  const [chordPreset, setChordPreset] = useState('custom');
 
   const addNote = () => {
     const measureInfo = getCurrentMeasureInfo();
@@ -40,14 +45,71 @@ const EnhancedScoreEditor: React.FC = () => {
       setCurrentTimeSignature(nextMeasureTimeSignature);
     }
 
-    setNotes([...notes, {
-      pitch,
-      octave,
-      duration,
-      accidental,
-      isRest: false,
-      measureNumber: measureInfo.completeMeasures + 1
-    }]);
+    if (isChordMode && chordNotes.length > 0) {
+      // Add chord
+      setNotes([...notes, {
+        pitch,
+        octave,
+        duration,
+        accidental,
+        isRest: false,
+        measureNumber: measureInfo.completeMeasures + 1,
+        isChord: true,
+        chordNotes: [...chordNotes, { pitch, octave, accidental }]
+      }]);
+      setChordNotes([]); // Clear chord notes after adding
+    } else {
+      // Add single note
+      setNotes([...notes, {
+        pitch,
+        octave,
+        duration,
+        accidental,
+        isRest: false,
+        measureNumber: measureInfo.completeMeasures + 1
+      }]);
+    }
+  };
+
+  // Add note to chord builder
+  const addToChord = () => {
+    if (!chordNotes.find(n => n.pitch === pitch && n.octave === octave)) {
+      setChordNotes([...chordNotes, { pitch, octave, accidental }]);
+    }
+  };
+
+  // Apply chord preset
+  const applyChordPreset = (root: string, rootOctave: string, preset: string) => {
+    const intervals: { [key: string]: number[] } = {
+      'major': [0, 4, 7],
+      'minor': [0, 3, 7],
+      'diminished': [0, 3, 6],
+      'augmented': [0, 4, 8],
+      'major7': [0, 4, 7, 11],
+      'minor7': [0, 3, 7, 10],
+      'dominant7': [0, 4, 7, 10],
+      'sus2': [0, 2, 7],
+      'sus4': [0, 5, 7]
+    };
+
+    const pitches = ['C', 'D', 'E', 'F', 'G', 'A', 'B'];
+    const rootIndex = pitches.indexOf(root);
+    const chordIntervals = intervals[preset] || [0];
+
+    const newChordNotes = chordIntervals.map(semitones => {
+      const totalSteps = Math.floor(semitones / 2);
+      const needsAccidental = semitones % 2 !== 0;
+      const pitchIndex = (rootIndex + totalSteps) % 7;
+      const octaveOffset = Math.floor((rootIndex + totalSteps) / 7);
+
+      return {
+        pitch: pitches[pitchIndex],
+        octave: String(Number(rootOctave) + octaveOffset),
+        accidental: needsAccidental ? 'sharp' : 'none'
+      };
+    });
+
+    setChordNotes(newChordNotes);
   };
 
   const addRest = () => {
@@ -252,6 +314,93 @@ const EnhancedScoreEditor: React.FC = () => {
       }}>
         <h3 style={{ color: 'black', marginBottom: '15px' }}>Note Input Controls</h3>
 
+        {/* Chord Mode Toggle */}
+        <div style={{ marginBottom: '15px', padding: '10px', background: isChordMode ? '#e8f5e9' : '#f5f5f5', borderRadius: '5px' }}>
+          <label style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+            <input
+              type="checkbox"
+              checked={isChordMode}
+              onChange={(e) => {
+                setIsChordMode(e.target.checked);
+                if (!e.target.checked) setChordNotes([]);
+              }}
+              style={{ width: '20px', height: '20px' }}
+            />
+            <span style={{ fontWeight: 'bold', color: '#333' }}>
+              Chord Mode {isChordMode && `(${chordNotes.length} notes)`}
+            </span>
+          </label>
+
+          {isChordMode && (
+            <div style={{ marginTop: '10px' }}>
+              <div style={{ display: 'flex', gap: '10px', marginBottom: '10px' }}>
+                <select
+                  value={chordPreset}
+                  onChange={(e) => {
+                    setChordPreset(e.target.value);
+                    if (e.target.value !== 'custom') {
+                      applyChordPreset(pitch, octave, e.target.value);
+                    }
+                  }}
+                  style={{
+                    padding: '5px',
+                    border: '1px solid #ccc',
+                    borderRadius: '3px',
+                    background: 'white'
+                  }}
+                >
+                  <option value="custom">Custom Chord</option>
+                  <option value="major">Major Triad</option>
+                  <option value="minor">Minor Triad</option>
+                  <option value="diminished">Diminished</option>
+                  <option value="augmented">Augmented</option>
+                  <option value="major7">Major 7th</option>
+                  <option value="minor7">Minor 7th</option>
+                  <option value="dominant7">Dominant 7th</option>
+                  <option value="sus2">Sus2</option>
+                  <option value="sus4">Sus4</option>
+                </select>
+
+                <button
+                  onClick={addToChord}
+                  style={{
+                    padding: '5px 10px',
+                    background: '#4CAF50',
+                    color: 'white',
+                    border: 'none',
+                    borderRadius: '3px',
+                    cursor: 'pointer'
+                  }}
+                >
+                  Add Current to Chord
+                </button>
+
+                <button
+                  onClick={() => setChordNotes([])}
+                  style={{
+                    padding: '5px 10px',
+                    background: '#f44336',
+                    color: 'white',
+                    border: 'none',
+                    borderRadius: '3px',
+                    cursor: 'pointer'
+                  }}
+                >
+                  Clear Chord
+                </button>
+              </div>
+
+              {chordNotes.length > 0 && (
+                <div style={{ fontSize: '14px', color: '#666' }}>
+                  Chord notes: {chordNotes.map(n =>
+                    `${n.pitch}${n.octave}${n.accidental !== 'none' ? (n.accidental === 'sharp' ? '♯' : '♭') : ''}`
+                  ).join(', ')}
+                </div>
+              )}
+            </div>
+          )}
+        </div>
+
         <div style={{ display: 'flex', gap: '15px', marginBottom: '15px', flexWrap: 'wrap' }}>
           {/* Pitch selector */}
           <div>
@@ -436,17 +585,17 @@ const EnhancedScoreEditor: React.FC = () => {
             style={{
               padding: '10px 20px',
               fontSize: '16px',
-              background: '#007bff',
+              background: isChordMode ? '#9c27b0' : '#007bff',
               color: 'white',
               border: 'none',
               borderRadius: '5px',
               cursor: 'pointer',
               fontWeight: '500'
             }}
-            onMouseEnter={(e) => e.currentTarget.style.background = '#0056b3'}
-            onMouseLeave={(e) => e.currentTarget.style.background = '#007bff'}
+            onMouseEnter={(e) => e.currentTarget.style.background = isChordMode ? '#7b1fa2' : '#0056b3'}
+            onMouseLeave={(e) => e.currentTarget.style.background = isChordMode ? '#9c27b0' : '#007bff'}
           >
-            Add Note
+            {isChordMode ? `Add Chord (${chordNotes.length + 1} notes)` : 'Add Note'}
           </button>
 
           <button
@@ -661,7 +810,113 @@ const EnhancedScoreEditor: React.FC = () => {
               );
             }
 
-            // Draw note
+            // Draw note or chord
+            if (note.isChord && note.chordNotes) {
+              // Draw chord - multiple notes at same X position
+              const chordYPositions = note.chordNotes.map(n => getNoteY(n.pitch, n.octave));
+              const avgY = chordYPositions.reduce((a, b) => a + b, 0) / chordYPositions.length;
+              const stemDirection = avgY > 100 ? 'up' : 'down';
+              const isHollow = note.duration === 'whole' || note.duration === 'half';
+
+              return (
+                <g key={index}>
+                  {/* Draw each note of the chord */}
+                  {note.chordNotes.map((chordNote, chordIndex) => {
+                    const chordY = getNoteY(chordNote.pitch, chordNote.octave);
+
+                    return (
+                      <g key={`chord-${chordIndex}`}>
+                        {/* Leger lines if needed */}
+                        {chordNote.pitch === 'C' && chordNote.octave === '4' && (
+                          <line x1={x - 15} y1={150} x2={x + 15} y2={150} stroke="black" strokeWidth="1.5" />
+                        )}
+                        {(chordY <= 50) && (
+                          <line x1={x - 15} y1={40} x2={x + 15} y2={40} stroke="black" strokeWidth="1.5" />
+                        )}
+
+                        {/* Accidental */}
+                        {chordNote.accidental !== 'none' && (
+                          <text x={x - 20 - (chordIndex * 8)} y={chordY + 5} fontSize="18" fill="black">
+                            {chordNote.accidental === 'sharp' && '♯'}
+                            {chordNote.accidental === 'flat' && '♭'}
+                            {chordNote.accidental === 'natural' && '♮'}
+                          </text>
+                        )}
+
+                        {/* Note head */}
+                        <ellipse
+                          cx={x}
+                          cy={chordY}
+                          rx="7"
+                          ry="5"
+                          fill={isHollow ? 'none' : 'black'}
+                          stroke="black"
+                          strokeWidth={isHollow ? "2" : "0"}
+                          transform={`rotate(-20 ${x} ${chordY})`}
+                        />
+                      </g>
+                    );
+                  })}
+
+                  {/* Single stem for all notes in chord */}
+                  {note.duration !== 'whole' && (
+                    <line
+                      x1={stemDirection === 'up' ? x + 6 : x - 6}
+                      y1={stemDirection === 'up' ? Math.min(...chordYPositions) : Math.max(...chordYPositions)}
+                      x2={stemDirection === 'up' ? x + 6 : x - 6}
+                      y2={stemDirection === 'up' ? Math.min(...chordYPositions) - 35 : Math.max(...chordYPositions) + 35}
+                      stroke="black"
+                      strokeWidth="1.5"
+                    />
+                  )}
+
+                  {/* Flags for eighth and sixteenth notes */}
+                  {note.duration === 'eighth' && (
+                    <path
+                      d={stemDirection === 'up'
+                        ? `M ${x + 6} ${Math.min(...chordYPositions) - 35} q 0 15 12 10`
+                        : `M ${x - 6} ${Math.max(...chordYPositions) + 35} q 0 -15 12 -10`
+                      }
+                      fill="none"
+                      stroke="black"
+                      strokeWidth="2"
+                    />
+                  )}
+                  {note.duration === 'sixteenth' && (
+                    <g>
+                      <path
+                        d={stemDirection === 'up'
+                          ? `M ${x + 6} ${Math.min(...chordYPositions) - 35} q 0 15 12 10`
+                          : `M ${x - 6} ${Math.max(...chordYPositions) + 35} q 0 -15 12 -10`
+                        }
+                        fill="none"
+                        stroke="black"
+                        strokeWidth="2"
+                      />
+                      <path
+                        d={stemDirection === 'up'
+                          ? `M ${x + 6} ${Math.min(...chordYPositions) - 25} q 0 15 12 10`
+                          : `M ${x - 6} ${Math.max(...chordYPositions) + 25} q 0 -15 12 -10`
+                        }
+                        fill="none"
+                        stroke="black"
+                        strokeWidth="2"
+                      />
+                    </g>
+                  )}
+
+                  {/* Chord label */}
+                  <text x={x} y={200} textAnchor="middle" fontSize="10" fill="#666">
+                    Chord ({note.chordNotes.length})
+                  </text>
+                  <text x={x} y={215} textAnchor="middle" fontSize="9" fill="#999">
+                    {note.duration}
+                  </text>
+                </g>
+              );
+            }
+
+            // Draw single note
             const y = getNoteY(note.pitch, note.octave);
             const isHollow = note.duration === 'whole' || note.duration === 'half';
             const hasFlag = note.duration === 'eighth' || note.duration === 'sixteenth';
@@ -785,16 +1040,26 @@ const EnhancedScoreEditor: React.FC = () => {
                 <span
                   key={index}
                   style={{
-                    background: note.isRest ? '#f8d7da' : 'white',
+                    background: note.isRest ? '#f8d7da' : note.isChord ? '#e8e4f3' : 'white',
                     padding: '6px 10px',
                     borderRadius: '5px',
-                    border: '1px solid #ccc',
+                    border: `1px solid ${note.isChord ? '#9c27b0' : '#ccc'}`,
                     color: 'black',
                     fontSize: '14px'
                   }}
                 >
                   {note.isRest ? (
                     `Rest (${note.duration})`
+                  ) : note.isChord ? (
+                    <>
+                      Chord: {note.chordNotes?.map(cn =>
+                        `${cn.pitch}${cn.octave}${cn.accidental !== 'none' ?
+                          (cn.accidental === 'sharp' ? '♯' : cn.accidental === 'flat' ? '♭' : '♮') : ''}`
+                      ).join('/')}
+                      <span style={{ color: '#666', marginLeft: '4px' }}>
+                        ({note.duration})
+                      </span>
+                    </>
                   ) : (
                     <>
                       {note.pitch}{note.octave}

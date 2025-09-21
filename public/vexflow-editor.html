@@ -1,0 +1,463 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>VexFlow Score Editor</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: #f5f5f5;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background: white;
+            padding: 30px;
+            border-radius: 10px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+
+        h1 {
+            color: #333;
+            margin-bottom: 20px;
+        }
+
+        .controls {
+            background: #f9f9f9;
+            padding: 20px;
+            border-radius: 8px;
+            margin-bottom: 30px;
+            display: flex;
+            gap: 20px;
+            flex-wrap: wrap;
+            align-items: flex-end;
+        }
+
+        .control-group {
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+        }
+
+        label {
+            font-size: 14px;
+            color: #666;
+            font-weight: 500;
+        }
+
+        select, button {
+            padding: 8px 15px;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+            font-size: 14px;
+            background: white;
+            cursor: pointer;
+        }
+
+        button {
+            background: #4CAF50;
+            color: white;
+            border: none;
+        }
+
+        button:hover {
+            background: #45a049;
+        }
+
+        button.danger {
+            background: #f44336;
+        }
+
+        button.danger:hover {
+            background: #da190b;
+        }
+
+        button.secondary {
+            background: #2196F3;
+        }
+
+        button.secondary:hover {
+            background: #0b7dda;
+        }
+
+        .score-container {
+            background: white;
+            border: 2px solid #ddd;
+            border-radius: 8px;
+            padding: 20px;
+            margin-bottom: 20px;
+        }
+
+        #vexflow-output {
+            width: 100%;
+            min-height: 200px;
+        }
+
+        .note-list {
+            margin-top: 20px;
+            padding: 15px;
+            background: #f0f0f0;
+            border-radius: 8px;
+        }
+
+        .note-item {
+            display: inline-block;
+            padding: 5px 10px;
+            margin: 5px;
+            background: white;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+            font-size: 14px;
+        }
+
+        .instructions {
+            margin-top: 20px;
+            padding: 15px;
+            background: #e3f2fd;
+            border-radius: 8px;
+            color: #1976d2;
+        }
+
+        .status {
+            margin-top: 10px;
+            padding: 10px;
+            background: #fffbf0;
+            border: 1px solid #ffd700;
+            border-radius: 5px;
+            color: #856404;
+        }
+
+        .status.success {
+            background: #d4edda;
+            border-color: #c3e6cb;
+            color: #155724;
+        }
+
+        .status.error {
+            background: #f8d7da;
+            border-color: #f5c6cb;
+            color: #721c24;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🎵 VexFlow Score Editor</h1>
+
+        <div class="status" id="status">Loading VexFlow library...</div>
+
+        <div class="controls">
+            <div class="control-group">
+                <label>Pitch:</label>
+                <select id="pitch">
+                    <option value="c">C</option>
+                    <option value="d">D</option>
+                    <option value="e">E</option>
+                    <option value="f">F</option>
+                    <option value="g">G</option>
+                    <option value="a">A</option>
+                    <option value="b">B</option>
+                </select>
+            </div>
+
+            <div class="control-group">
+                <label>Octave:</label>
+                <select id="octave">
+                    <option value="3">3</option>
+                    <option value="4" selected>4</option>
+                    <option value="5">5</option>
+                    <option value="6">6</option>
+                </select>
+            </div>
+
+            <div class="control-group">
+                <label>Duration:</label>
+                <select id="duration">
+                    <option value="w">Whole</option>
+                    <option value="h">Half</option>
+                    <option value="q" selected>Quarter</option>
+                    <option value="8">Eighth</option>
+                    <option value="16">Sixteenth</option>
+                </select>
+            </div>
+
+            <div class="control-group">
+                <label>Accidental:</label>
+                <select id="accidental">
+                    <option value="">None</option>
+                    <option value="#">Sharp</option>
+                    <option value="b">Flat</option>
+                    <option value="n">Natural</option>
+                </select>
+            </div>
+
+            <button onclick="addNote()">Add Note</button>
+            <button class="secondary" onclick="renderScore()">Refresh Score</button>
+            <button class="danger" onclick="clearNotes()">Clear All</button>
+        </div>
+
+        <div class="score-container">
+            <div id="vexflow-output"></div>
+        </div>
+
+        <div class="note-list">
+            <h3>Notes in Score:</h3>
+            <div id="noteList">
+                <span style="color: #999;">No notes added yet</span>
+            </div>
+        </div>
+
+        <div class="instructions">
+            <strong>Instructions:</strong> Use the controls above to add notes to the score. VexFlow will render them with professional music notation. The score automatically formats and spaces the notes.
+        </div>
+    </div>
+
+    <!-- Load VexFlow 4.0.3 from CDN -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/vexflow/4.0.3/vexflow.min.js"></script>
+    <!-- Backup CDN if primary fails -->
+    <script>
+        window.addEventListener('DOMContentLoaded', function() {
+            setTimeout(() => {
+                if (typeof Vex === 'undefined') {
+                    console.log('Primary CDN failed, loading backup...');
+                    const script = document.createElement('script');
+                    script.src = 'https://unpkg.com/vexflow@4.0.3/releases/vexflow-min.js';
+                    document.head.appendChild(script);
+                }
+            }, 100);
+        });
+    </script>
+
+    <script>
+        let notes = [];
+        let statusEl = null;
+        let outputEl = null;
+        let VF = null;
+
+        // Wait for DOM and VexFlow to load
+        window.addEventListener('DOMContentLoaded', function() {
+            statusEl = document.getElementById('status');
+            outputEl = document.getElementById('vexflow-output');
+
+            // Try to load VexFlow with timeout
+            setTimeout(() => {
+                checkVexFlow();
+            }, 500);
+        });
+
+        function checkVexFlow() {
+            console.log('Checking for VexFlow...');
+
+            // Check for different possible VexFlow global objects
+            if (typeof Vex !== 'undefined' && Vex.Flow) {
+                VF = Vex.Flow;
+                statusEl.textContent = 'VexFlow loaded successfully!';
+                statusEl.className = 'status success';
+                console.log('VexFlow found as Vex.Flow');
+                initializeScore();
+            } else if (typeof VexFlow !== 'undefined') {
+                VF = VexFlow;
+                statusEl.textContent = 'VexFlow loaded successfully!';
+                statusEl.className = 'status success';
+                console.log('VexFlow found as VexFlow');
+                initializeScore();
+            } else if (window.Vex && window.Vex.Flow) {
+                VF = window.Vex.Flow;
+                statusEl.textContent = 'VexFlow loaded successfully!';
+                statusEl.className = 'status success';
+                console.log('VexFlow found as window.Vex.Flow');
+                initializeScore();
+            } else {
+                statusEl.textContent = 'Error: VexFlow failed to load. Check console for details.';
+                statusEl.className = 'status error';
+                console.error('VexFlow not found. Available globals:', Object.keys(window));
+
+                // Try loading from alternate CDN
+                loadAlternateVexFlow();
+            }
+        }
+
+        function loadAlternateVexFlow() {
+            console.log('Trying alternate VexFlow source...');
+            const script = document.createElement('script');
+            script.src = 'https://unpkg.com/vexflow/releases/vexflow-min.js';
+            script.onload = () => {
+                setTimeout(() => {
+                    if (typeof Vex !== 'undefined' && Vex.Flow) {
+                        VF = Vex.Flow;
+                        statusEl.textContent = 'VexFlow loaded from alternate source!';
+                        statusEl.className = 'status success';
+                        initializeScore();
+                    }
+                }, 100);
+            };
+            script.onerror = () => {
+                console.error('Failed to load VexFlow from alternate source');
+            };
+            document.head.appendChild(script);
+        }
+
+        function initializeScore() {
+            // Clear the output
+            outputEl.innerHTML = '';
+
+            try {
+                if (!VF) {
+                    throw new Error('VexFlow not initialized');
+                }
+
+                // Create an SVG renderer and attach it to the DIV element
+                const renderer = new VF.Renderer(outputEl, VF.Renderer.Backends.SVG);
+
+                // Configure the rendering context
+                renderer.resize(900, 200);
+                const context = renderer.getContext();
+                context.setFont("Arial", 10);
+
+                // Create a stave at position 10, 40 of width 400 on the canvas
+                const stave = new VF.Stave(10, 40, 400);
+
+                // Add a clef and time signature
+                stave.addClef("treble").addTimeSignature("4/4");
+
+                // Connect it to the rendering context and draw!
+                stave.setContext(context).draw();
+
+                statusEl.textContent = 'Score initialized. Add notes to begin!';
+                statusEl.className = 'status success';
+            } catch (error) {
+                statusEl.textContent = 'Error initializing score: ' + error.message;
+                statusEl.className = 'status error';
+                console.error(error);
+            }
+        }
+
+        function addNote() {
+            const pitch = document.getElementById('pitch').value;
+            const octave = document.getElementById('octave').value;
+            const duration = document.getElementById('duration').value;
+            const accidental = document.getElementById('accidental').value;
+
+            const note = {
+                pitch: pitch,
+                octave: octave,
+                duration: duration,
+                accidental: accidental,
+                key: `${pitch}${accidental ? accidental : ''}/${octave}`
+            };
+
+            notes.push(note);
+            updateNoteList();
+            renderScore();
+        }
+
+        function clearNotes() {
+            notes = [];
+            updateNoteList();
+            initializeScore();
+        }
+
+        function updateNoteList() {
+            const noteListEl = document.getElementById('noteList');
+            if (notes.length === 0) {
+                noteListEl.innerHTML = '<span style="color: #999;">No notes added yet</span>';
+            } else {
+                noteListEl.innerHTML = notes.map((n, i) =>
+                    `<span class="note-item">${n.pitch.toUpperCase()}${n.accidental === '#' ? '♯' : n.accidental === 'b' ? '♭' : ''}${n.octave} (${getDurationName(n.duration)})</span>`
+                ).join('');
+            }
+        }
+
+        function getDurationName(duration) {
+            const names = {
+                'w': 'whole',
+                'h': 'half',
+                'q': 'quarter',
+                '8': 'eighth',
+                '16': 'sixteenth'
+            };
+            return names[duration] || duration;
+        }
+
+        function renderScore() {
+            if (notes.length === 0) {
+                initializeScore();
+                return;
+            }
+
+            outputEl.innerHTML = '';
+
+            try {
+                if (!VF) {
+                    throw new Error('VexFlow not initialized');
+                }
+
+                // Create renderer
+                const renderer = new VF.Renderer(outputEl, VF.Renderer.Backends.SVG);
+                renderer.resize(900, 200);
+                const context = renderer.getContext();
+                context.setFont("Arial", 10);
+
+                // Create stave
+                const stave = new VF.Stave(10, 40, 850);
+                stave.addClef("treble").addTimeSignature("4/4");
+                stave.setContext(context).draw();
+
+                // Create notes
+                const vfNotes = notes.map(note => {
+                    const staveNote = new VF.StaveNote({
+                        clef: "treble",
+                        keys: [note.key],
+                        duration: note.duration
+                    });
+
+                    // Add accidentals if present
+                    if (note.accidental) {
+                        staveNote.addModifier(new VF.Accidental(note.accidental), 0);
+                    }
+
+                    return staveNote;
+                });
+
+                if (vfNotes.length > 0) {
+                    // Create a voice in 4/4
+                    const voice = new VF.Voice({
+                        num_beats: 4,
+                        beat_value: 4
+                    });
+                    voice.setMode(VF.Voice.Mode.SOFT);
+                    voice.addTickables(vfNotes);
+
+                    // Format and justify the notes
+                    const formatter = new VF.Formatter().joinVoices([voice]).format([voice], 800);
+
+                    // Render voice
+                    voice.draw(context, stave);
+
+                    // Auto-beam eighth and sixteenth notes
+                    const beams = VF.Beam.generateBeams(vfNotes.filter(n =>
+                        ['8', '16'].includes(n.getDuration())
+                    ));
+                    beams.forEach(b => b.setContext(context).draw());
+
+                    statusEl.textContent = `Score rendered with ${notes.length} note(s)`;
+                    statusEl.className = 'status success';
+                }
+            } catch (error) {
+                statusEl.textContent = 'Error rendering score: ' + error.message;
+                statusEl.className = 'status error';
+                console.error(error);
+            }
+        }
+    </script>
+</body>
+</html>
