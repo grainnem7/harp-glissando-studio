@@ -4,7 +4,7 @@
   display: flex;
   flex-direction: column;
   padding: 10px;
-  background: #0f0f1a;
+  background: var(--bg-panel);
 }
 
 .pedals-container {
@@ -17,8 +17,8 @@
 .pedal {
   width: 90px;
   height: 140px;
-  background: linear-gradient(145deg, #1a1a2e 0%, #252538 100%);
-  border: 2px solid #3a3a4e;
+  background: var(--button-bg);
+  border: 2px solid var(--border);
   border-radius: 12px;
   display: flex;
   flex-direction: column;
@@ -27,27 +27,27 @@
   cursor: pointer;
   transition: all 0.3s ease;
   position: relative;
-  box-shadow: 0 4px 12px rgba(0,0,0,0.4);
+  box-shadow: var(--shadow-md);
 }
 
 .pedal:hover {
   transform: translateY(-2px);
-  box-shadow: 0 6px 16px rgba(0,0,0,0.5);
-  border-color: #4a4a5e;
-  background: linear-gradient(145deg, #1e1e32 0%, #2a2a3e 100%);
+  box-shadow: var(--shadow-lg);
+  border-color: var(--active);
+  background: var(--button-hover);
 }
 
 .pedal:active {
   transform: translateY(0);
-  box-shadow: 0 2px 4px rgba(0,0,0,0.3);
+  box-shadow: var(--shadow-sm);
 }
 
 .pedal-letter {
   font-size: 26px;
   font-weight: bold;
   margin-bottom: 12px;
-  color: #e0e0e0;
-  text-shadow: 0 1px 2px rgba(0,0,0,0.3);
+  color: var(--text);
+  text-shadow: var(--shadow-sm);
 }
 
 .pedal-positions {

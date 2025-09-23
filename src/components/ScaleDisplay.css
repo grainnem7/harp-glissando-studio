@@ -1,16 +1,16 @@
 .scale-display {
-  background: linear-gradient(135deg, rgba(255, 255, 255, 0.03) 0%, rgba(255, 255, 255, 0.06) 100%);
+  background: var(--bg-panel);
   border-radius: 16px;
   padding: 20px 25px;
   margin: 10px 0;
-  border: 1px solid rgba(255, 255, 255, 0.08);
+  border: 1px solid var(--border);
   backdrop-filter: blur(10px);
 }
 
 .scale-display h3 {
   margin: 0 0 15px 0;
   font-size: 16px;
-  color: rgba(255, 255, 255, 0.6);
+  color: var(--muted);
   font-weight: 400;
   text-transform: uppercase;
   letter-spacing: 1px;
@@ -19,35 +19,35 @@
 
 .interactive-hint {
   font-size: 11px;
-  color: rgba(255, 255, 255, 0.4);
+  color: var(--muted);
   text-transform: none;
   letter-spacing: 0;
   font-style: italic;
+  opacity: 0.7;
 }
 
 .scale-canvas {
   display: block;
   margin: 0 auto;
-  background: rgba(0, 0, 0, 0.2);
+  background: var(--button-bg);
   border-radius: 8px;
-  width: 100%;
   max-width: 600px;
-  height: auto;
-  min-height: 140px;
+  border: 1px solid var(--border);
 }
 
 .preset-name-display {
   text-align: center;
   margin-top: 10px;
   font-size: 14px;
-  color: #9c6ade;
+  color: var(--pedal-active);
   font-weight: 500;
-  background: rgba(156, 106, 222, 0.1);
+  background: var(--pedal-active-shadow);
   padding: 4px 12px;
   border-radius: 12px;
   display: inline-block;
   margin-left: 50%;
   transform: translateX(-50%);
+  opacity: 0.9;
 }
 
 @media (max-width: 768px) {
@@ -63,7 +63,6 @@
 
   .scale-canvas {
     max-width: 100%;
-    min-height: 100px;
   }
   
   .preset-name-display {

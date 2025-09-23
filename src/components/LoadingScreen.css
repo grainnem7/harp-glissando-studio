@@ -4,12 +4,12 @@
   left: 0;
   width: 100%;
   height: 100%;
-  background: linear-gradient(135deg, #1a1a2e 0%, #0f0f1e 100%);
+  background: var(--bg-gradient);
   display: flex;
   align-items: center;
   justify-content: center;
   z-index: 20000;
-  color: white;
+  color: var(--text);
 }
 
 .loading-content {
@@ -34,13 +34,13 @@
 .loading-string {
   width: 3px;
   height: 60px;
-  background: linear-gradient(180deg, rgba(255,255,255,0.3) 0%, rgba(255,255,255,0.8) 100%);
+  background: var(--string-default);
   border-radius: 2px;
   animation: string-pulse 1.5s ease-in-out infinite;
 }
 
-.loading-string:nth-child(1) { background: linear-gradient(180deg, rgba(255,100,100,0.6) 0%, rgba(255,100,100,0.9) 100%); }
-.loading-string:nth-child(4) { background: linear-gradient(180deg, rgba(70,100,255,0.6) 0%, rgba(70,100,255,0.9) 100%); }
+.loading-string:nth-child(1) { background: var(--string-c); }
+.loading-string:nth-child(4) { background: var(--string-f); }
 
 @keyframes string-pulse {
   0%, 100% { 

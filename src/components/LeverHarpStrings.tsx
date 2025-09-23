@@ -4,14 +4,24 @@ import { LeverHarpString, LeverHarpPreset } from '../types'
 import { generateLeverHarpStrings, calculateLeverHarpPitch, leverHarpPresets, leverHarpScales } from '../utils/musicTheory'
 
 interface LeverHarpStringsProps {
+  strings?: LeverHarpString[]
   onStringPlay: (note: string, octave: number, frequency: number) => void
   onGlissando: (notes: Array<{note: string, octave: number, frequency: number}>) => void
   hoverMode?: boolean
   onStringsChange?: (strings: LeverHarpString[]) => void
 }
 
-function LeverHarpStrings({ onStringPlay, onGlissando, hoverMode = false, onStringsChange }: LeverHarpStringsProps) {
-  const [strings, setStrings] = useState<LeverHarpString[]>(() => generateLeverHarpStrings())
+function LeverHarpStrings({ strings: propStrings, onStringPlay, onGlissando, hoverMode = false, onStringsChange }: LeverHarpStringsProps) {
+  const [localStrings, setLocalStrings] = useState<LeverHarpString[]>(() => generateLeverHarpStrings())
+  const strings = propStrings || localStrings
+  const setStrings = (newStrings: LeverHarpString[] | ((prev: LeverHarpString[]) => LeverHarpString[])) => {
+    const updated = typeof newStrings === 'function' ? newStrings(strings) : newStrings
+    if (propStrings && onStringsChange) {
+      onStringsChange(updated)
+    } else {
+      setLocalStrings(updated)
+    }
+  }
   const [activeStrings, setActiveStrings] = useState<Set<number>>(new Set())
   const [selectedPreset, setSelectedPreset] = useState<string>('E♭ Major')
   const containerRef = useRef<HTMLDivElement>(null)

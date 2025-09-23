@@ -5,10 +5,10 @@
 
 .preset-toggle {
   padding: 8px 16px;
-  background: rgba(255, 255, 255, 0.05);
-  border: 1px solid rgba(255, 255, 255, 0.2);
+  background: var(--button-bg);
+  border: 1px solid var(--border);
   border-radius: 6px;
-  color: rgba(255, 255, 255, 0.8);
+  color: var(--button-text);
   font-size: 14px;
   font-weight: 500;
   cursor: pointer;
@@ -34,9 +34,9 @@
 }
 
 .preset-toggle:hover {
-  background: rgba(255, 255, 255, 0.1);
-  border-color: rgba(255, 255, 255, 0.3);
-  color: white;
+  background: var(--hover-bg);
+  border-color: var(--active);
+  color: var(--text);
 }
 
 .preset-panel {
@@ -45,7 +45,7 @@
   left: 0;
   right: 0;
   bottom: 0;
-  background: rgba(5, 5, 15, 0.98);
+  background: var(--bg);
   display: flex;
   flex-direction: column;
   overflow: hidden;
@@ -59,21 +59,21 @@
   justify-content: space-between;
   align-items: center;
   padding: 20px 25px;
-  border-bottom: 2px solid rgba(255, 255, 255, 0.1);
-  background: rgba(0, 0, 0, 0.2);
+  border-bottom: 2px solid var(--border);
+  background: var(--bg-panel);
 }
 
 .preset-header h3 {
   margin: 0;
   font-size: 24px;
   font-weight: 600;
-  color: white;
+  color: var(--text);
 }
 
 .preset-header button {
-  background: rgba(255, 255, 255, 0.1);
-  border: 2px solid rgba(255, 255, 255, 0.2);
-  color: white;
+  background: var(--button-bg);
+  border: 2px solid var(--border);
+  color: var(--button-text);
   font-size: 28px;
   cursor: pointer;
   padding: 8px 12px;
@@ -86,68 +86,75 @@
 }
 
 .preset-header button:hover {
-  background: rgba(255, 255, 255, 0.2);
+  background: var(--hover-bg);
+  border-color: var(--active);
 }
 
 .search-section {
   padding: 20px 25px;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+  border-bottom: 1px solid var(--border);
+  background: var(--bg);
 }
 
 .search-input {
   width: 100%;
   padding: 16px 20px;
-  background: rgba(255, 255, 255, 0.08);
-  border: 2px solid rgba(255, 255, 255, 0.2);
+  background: var(--bg-panel);
+  border: 2px solid var(--border);
   border-radius: 12px;
-  color: white;
+  color: var(--text);
   font-size: 18px;
   box-sizing: border-box;
 }
 
 .search-input:focus {
   outline: none;
-  border-color: rgba(255, 255, 255, 0.4);
-  background: rgba(255, 255, 255, 0.12);
+  border-color: var(--active);
+  background: var(--button-bg);
 }
 
 .search-input::placeholder {
-  color: rgba(255, 255, 255, 0.5);
+  color: var(--muted);
   font-size: 18px;
 }
 
 .category-section {
   padding: 20px 25px;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+  border-bottom: 1px solid var(--border);
+  background: var(--bg);
 }
 
 .category-select {
   width: 100%;
   padding: 16px 20px;
-  background: rgba(255, 255, 255, 0.08);
-  border: 2px solid rgba(255, 255, 255, 0.2);
+  background: var(--bg-panel);
+  border: 2px solid var(--border);
   border-radius: 12px;
-  color: white;
+  color: var(--text);
   font-size: 18px;
   cursor: pointer;
   box-sizing: border-box;
   appearance: none;
-  background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' fill='white' viewBox='0 0 16 16'%3e%3cpath d='m7.247 4.86-4.796 5.481c-.566.647-.106 1.659.753 1.659h9.592a1 1 0 0 0 .753-1.659l-4.796-5.48a1 1 0 0 0-1.506 0z'/%3e%3c/svg%3e");
+  background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' fill='%235b6066' viewBox='0 0 16 16'%3e%3cpath d='m7.247 4.86-4.796 5.481c-.566.647-.106 1.659.753 1.659h9.592a1 1 0 0 0 .753-1.659l-4.796-5.48a1 1 0 0 0-1.506 0z'/%3e%3c/svg%3e");
   background-repeat: no-repeat;
   background-position: right 16px center;
   background-size: 16px;
   padding-right: 50px;
 }
 
+html[data-theme="dark"] .category-select {
+  background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' fill='%23a8b0ba' viewBox='0 0 16 16'%3e%3cpath d='m7.247 4.86-4.796 5.481c-.566.647-.106 1.659.753 1.659h9.592a1 1 0 0 0 .753-1.659l-4.796-5.48a1 1 0 0 0-1.506 0z'/%3e%3c/svg%3e");
+}
+
 .category-select:focus {
   outline: none;
-  border-color: rgba(255, 255, 255, 0.4);
-  background-color: rgba(255, 255, 255, 0.12);
+  border-color: var(--active);
+  background-color: var(--button-bg);
 }
 
 .category-select option {
-  background: #1a1a2e;
-  color: white;
+  background: var(--bg-panel);
+  color: var(--text);
   padding: 16px;
   font-size: 18px;
 }
@@ -158,6 +165,7 @@
   padding: 20px 25px;
   scroll-behavior: smooth;
   -webkit-overflow-scrolling: touch;
+  background: var(--bg);
 }
 
 .preset-list::-webkit-scrollbar {
@@ -165,18 +173,22 @@
 }
 
 .preset-list::-webkit-scrollbar-track {
-  background: rgba(255, 255, 255, 0.1);
+  background: var(--button-bg);
   border-radius: 4px;
 }
 
 .preset-list::-webkit-scrollbar-thumb {
-  background: rgba(255, 255, 255, 0.3);
+  background: var(--border);
   border-radius: 4px;
+}
+
+.preset-list::-webkit-scrollbar-thumb:hover {
+  background: var(--muted);
 }
 
 .no-presets {
   text-align: center;
-  color: rgba(255, 255, 255, 0.6);
+  color: var(--muted);
   padding: 40px 20px;
   font-size: 18px;
 }
@@ -184,8 +196,8 @@
 .preset-item {
   padding: 20px;
   margin-bottom: 12px;
-  background: rgba(255, 255, 255, 0.06);
-  border: 2px solid rgba(255, 255, 255, 0.1);
+  background: var(--bg-panel);
+  border: 2px solid var(--border);
   border-radius: 12px;
   cursor: pointer;
   transition: all 0.2s ease;
@@ -197,34 +209,32 @@
 
 .preset-item:hover,
 .preset-item:active {
-  background: rgba(255, 255, 255, 0.12);
-  border-color: rgba(255, 255, 255, 0.3);
+  background: var(--button-bg);
+  border-color: var(--active);
   transform: scale(1.02);
 }
 
 .preset-name {
   font-size: 20px;
   font-weight: 600;
-  color: white;
+  color: var(--text);
   margin-bottom: 8px;
   line-height: 1.2;
 }
 
-
-
 .preset-actions {
   padding: 20px 25px 30px;
-  border-top: 2px solid rgba(255, 255, 255, 0.1);
-  background: rgba(0, 0, 0, 0.2);
+  border-top: 2px solid var(--border);
+  background: var(--bg-panel);
 }
 
 .save-preset-btn {
   width: 100%;
   padding: 18px 24px;
-  background: rgba(255, 255, 255, 0.08);
-  border: 2px solid rgba(255, 255, 255, 0.2);
+  background: var(--button-bg);
+  border: 2px solid var(--border);
   border-radius: 12px;
-  color: white;
+  color: var(--button-text);
   font-size: 18px;
   font-weight: 600;
   cursor: pointer;
@@ -234,8 +244,8 @@
 
 .save-preset-btn:hover,
 .save-preset-btn:active {
-  background: rgba(255, 255, 255, 0.12);
-  border-color: rgba(255, 255, 255, 0.4);
+  background: var(--hover-bg);
+  border-color: var(--active);
   transform: scale(1.02);
 }
 
@@ -250,58 +260,57 @@
     width: 400px;
     max-height: calc(100vh - 100px);
     border-radius: 12px;
-    border: 2px solid rgba(255, 255, 255, 0.2);
-    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.8);
+    border: 2px solid var(--border);
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
   }
-  
+
   .preset-header {
     padding: 16px 20px;
   }
-  
+
   .preset-header h3 {
     font-size: 20px;
   }
-  
+
   .preset-header button {
     min-width: 40px;
     min-height: 40px;
     font-size: 24px;
   }
-  
+
   .search-section,
   .category-section {
     padding: 16px 20px;
   }
-  
+
   .search-input,
   .category-select {
     padding: 12px 16px;
     font-size: 16px;
   }
-  
+
   .preset-list {
     padding: 16px 20px;
   }
-  
+
   .preset-item {
     padding: 16px;
     min-height: 70px;
     margin-bottom: 8px;
   }
-  
+
   .preset-name {
     font-size: 18px;
   }
-  
-  
+
   .preset-produces {
     font-size: 13px;
   }
-  
+
   .preset-actions {
     padding: 16px 20px 20px;
   }
-  
+
   .save-preset-btn {
     padding: 12px 20px;
     font-size: 16px;
@@ -314,20 +323,20 @@
   .preset-header {
     padding: 16px 20px;
   }
-  
+
   .preset-header h3 {
     font-size: 22px;
   }
-  
+
   .search-section,
   .category-section {
     padding: 16px 20px;
   }
-  
+
   .preset-list {
     padding: 16px 20px;
   }
-  
+
   .preset-item {
     padding: 18px;
     min-height: 75px;

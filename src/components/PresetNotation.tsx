@@ -9,6 +9,21 @@ interface PresetNotationProps {
 
 const PresetNotation: React.FC<PresetNotationProps> = ({ pedals, compact = false }) => {
   const canvasRef = useRef<HTMLCanvasElement>(null)
+  const [themeUpdate, setThemeUpdate] = React.useState(0)
+
+  // Watch for theme changes
+  useEffect(() => {
+    const observer = new MutationObserver(() => {
+      setThemeUpdate(prev => prev + 1)
+    })
+
+    observer.observe(document.documentElement, {
+      attributes: true,
+      attributeFilter: ['data-theme']
+    })
+
+    return () => observer.disconnect()
+  }, [])
 
   useEffect(() => {
     const canvas = canvasRef.current
@@ -19,26 +34,53 @@ const PresetNotation: React.FC<PresetNotationProps> = ({ pedals, compact = false
 
     // Get device pixel ratio for sharp rendering
     const dpr = window.devicePixelRatio || 1
-    const rect = canvas.getBoundingClientRect()
-    
+
+    // Use fixed dimensions based on compact prop
+    const width = compact ? 250 : 450
+    const height = compact ? 70 : 100
+
     // Set actual size in memory
-    canvas.width = rect.width * dpr
-    canvas.height = rect.height * dpr
-    
+    canvas.width = width * dpr
+    canvas.height = height * dpr
+
     // Scale context to match device pixel ratio
     ctx.scale(dpr, dpr)
-    
+
     // Clear canvas
-    ctx.clearRect(0, 0, rect.width, rect.height)
+    ctx.clearRect(0, 0, width, height)
+
+    // Get colors from CSS variables
+    const computedStyle = getComputedStyle(document.documentElement)
+    const theme = document.documentElement.getAttribute('data-theme') || 'light'
+
+    // Get CSS variables with fallbacks
+    let staffBg = computedStyle.getPropertyValue('--staff-bg').trim()
+    let staffLines = computedStyle.getPropertyValue('--staff-lines').trim()
+    let noteColor = computedStyle.getPropertyValue('--note').trim()
+
+    // Fallback values if CSS variables are not set
+    if (!staffBg) {
+      staffBg = theme === 'dark' ? '#0f1115' : '#ffffff'
+    }
+    if (!staffLines) {
+      staffLines = theme === 'dark' ? '#f2f4f8' : '#000000'
+    }
+    if (!noteColor) {
+      noteColor = theme === 'dark' ? '#f2f4f8' : '#000000'
+    }
+
+    // Fill background with staff background color
+    ctx.fillStyle = staffBg
+    ctx.fillRect(0, 0, width, height)
 
     // Set up drawing properties
-    ctx.strokeStyle = compact ? '#999' : '#e0e0e0'
-    ctx.fillStyle = compact ? '#999' : '#e0e0e0'
+    ctx.strokeStyle = staffLines
+    ctx.fillStyle = noteColor
     ctx.lineWidth = compact ? 1 : 1.5
 
     const staffTop = compact ? 15 : 25
     const staffLineSpacing = compact ? 6 : 10
-    const noteSpacing = compact ? 30 : (rect.width - 80) / 7
+    const noteSpacing = compact ? 30 : (width - 80) / 7
     const leftMargin = compact ? 25 : 40
 
     // Draw staff lines
@@ -46,7 +88,7 @@ const PresetNotation: React.FC<PresetNotationProps> = ({ pedals, compact = false
       const y = staffTop + (i * staffLineSpacing)
       ctx.beginPath()
       ctx.moveTo(leftMargin - 10, y)
-      ctx.lineTo(rect.width - 10, y)
+      ctx.lineTo(width - 10, y)
       ctx.stroke()
     }
 
@@ -112,7 +154,7 @@ const PresetNotation: React.FC<PresetNotationProps> = ({ pedals, compact = false
       ctx.fillText(displayNote, noteXPositions[index], letterY)
     })
 
-  }, [pedals, compact])
+  }, [pedals, compact, themeUpdate])
 
   return (
     <canvas 

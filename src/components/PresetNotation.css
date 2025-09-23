@@ -1,12 +1,13 @@
 .preset-notation-canvas {
   display: block;
   margin: 0 auto;
-  background: rgba(0, 0, 0, 0.2);
+  background: var(--staff-bg);
   border-radius: 6px;
-  border: 1px solid rgba(255, 255, 255, 0.08);
+  border: 1px solid var(--border);
 }
 
 .preset-notation-canvas.compact {
-  background: rgba(0, 0, 0, 0.3);
+  background: var(--staff-bg);
   margin: 8px auto 0;
+  border: 1px solid var(--border);
 }

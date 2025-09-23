@@ -436,3 +436,15 @@ export const getAllCategories = (): PresetCategory[] => {
   const categories = Array.from(new Set(presetLibrary.map(preset => preset.category)))
   return categories.sort()
 }
+
+export const findMatchingPreset = (pedalPositions: any): string | null => {
+  for (const preset of presetLibrary) {
+    const isMatch = Object.keys(preset.pedals).every(
+      key => preset.pedals[key as keyof typeof preset.pedals] === pedalPositions[key]
+    )
+    if (isMatch) {
+      return preset.name
+    }
+  }
+  return null
+}

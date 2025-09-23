@@ -12,10 +12,25 @@ const ScaleDisplay: React.FC<ScaleDisplayProps> = ({ pedalPositions, onPedalChan
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const [hoveredNote, setHoveredNote] = useState<string | null>(null)
   const [highlightedNote, setHighlightedNote] = useState<string | null>(null)
+  const [themeUpdate, setThemeUpdate] = useState(0)
   const previousPedalsRef = useRef<PedalPositions>(pedalPositions)
-  
+
   // Store click regions for each note
   const noteRegions = useRef<{ note: string; x: number; y: number; width: number; height: number }[]>([])
+
+  // Watch for theme changes
+  useEffect(() => {
+    const observer = new MutationObserver(() => {
+      setThemeUpdate(prev => prev + 1)
+    })
+
+    observer.observe(document.documentElement, {
+      attributes: true,
+      attributeFilter: ['data-theme']
+    })
+
+    return () => observer.disconnect()
+  }, [])
 
   // Detect pedal changes and highlight the changed note
   useEffect(() => {
@@ -45,27 +60,61 @@ const ScaleDisplay: React.FC<ScaleDisplayProps> = ({ pedalPositions, onPedalChan
 
     // Get device pixel ratio for sharp rendering
     const dpr = window.devicePixelRatio || 1
-    const rect = canvas.getBoundingClientRect()
-    
+
+    // Use fixed dimensions
+    const width = 600
+    const height = 180
+
     // Set actual size in memory
-    canvas.width = rect.width * dpr
-    canvas.height = rect.height * dpr
-    
+    canvas.width = width * dpr
+    canvas.height = height * dpr
+
     // Scale context to match device pixel ratio
     ctx.scale(dpr, dpr)
     
     // Clear canvas
-    ctx.clearRect(0, 0, rect.width, rect.height)
+    ctx.clearRect(0, 0, width, height)
+
+    // Get colors from CSS variables
+    const computedStyle = getComputedStyle(document.documentElement)
+    const theme = document.documentElement.getAttribute('data-theme') || 'light'
+
+    // Get CSS variables with fallbacks
+    let staffBg = computedStyle.getPropertyValue('--staff-bg').trim()
+    let staffLines = computedStyle.getPropertyValue('--staff-lines').trim()
+    let noteColor = computedStyle.getPropertyValue('--note').trim()
+    let noteAccent = computedStyle.getPropertyValue('--note-accent').trim()
+
+    // Fallback values if CSS variables are not set
+    if (!staffBg) {
+      staffBg = theme === 'dark' ? '#0f1115' : '#ffffff'
+    }
+    if (!staffLines) {
+      staffLines = theme === 'dark' ? '#f2f4f8' : '#000000'
+    }
+    if (!noteColor) {
+      noteColor = theme === 'dark' ? '#f2f4f8' : '#000000'
+    }
+    if (!noteAccent) {
+      noteAccent = theme === 'dark' ? '#ffffff' : '#000000'
+    }
+
+    // Debug log
+    console.log('Theme:', theme, 'Staff BG:', staffBg, 'Lines:', staffLines, 'Notes:', noteColor)
+
+    // Fill background with staff background color
+    ctx.fillStyle = staffBg
+    ctx.fillRect(0, 0, width, height)
 
     // Set up drawing properties
-    ctx.strokeStyle = '#e0e0e0'
-    ctx.fillStyle = '#e0e0e0'
+    ctx.strokeStyle = staffLines
+    ctx.fillStyle = noteColor
     ctx.lineWidth = 1.5
 
     const isMobile = window.innerWidth < 768
     const staffTop = isMobile ? 45 : 50
     const staffLineSpacing = isMobile ? 14 : 14
-    const noteSpacing = isMobile ? (rect.width - 80) / 7 : 70
+    const noteSpacing = isMobile ? (width - 80) / 7 : 70
     const leftMargin = isMobile ? 50 : 60
 
     // Draw staff lines
@@ -73,7 +122,7 @@ const ScaleDisplay: React.FC<ScaleDisplayProps> = ({ pedalPositions, onPedalChan
       const y = staffTop + (i * staffLineSpacing)
       ctx.beginPath()
       ctx.moveTo(leftMargin - 10, y)
-      ctx.lineTo(rect.width - 20, y)
+      ctx.lineTo(width - 20, y)
       ctx.stroke()
     }
 
@@ -112,9 +161,10 @@ const ScaleDisplay: React.FC<ScaleDisplayProps> = ({ pedalPositions, onPedalChan
 
       // Highlight if hovered
       if (hoveredNote === note && onPedalChange) {
-        ctx.fillStyle = 'rgba(255, 255, 255, 0.1)'
+        ctx.save()
+        ctx.fillStyle = computedStyle.getPropertyValue('--hover-bg').trim()
         ctx.fillRect(x - regionSize/2, y - regionSize/2, regionSize, regionSize)
-        ctx.fillStyle = '#e0e0e0'
+        ctx.restore()
       }
 
       // Highlight if this note was changed
@@ -137,7 +187,7 @@ const ScaleDisplay: React.FC<ScaleDisplayProps> = ({ pedalPositions, onPedalChan
           ctx.fillStyle = '#9c6ade'
           ctx.font = isMobile ? 'bold 22px sans-serif' : 'bold 24px sans-serif'
         } else {
-          ctx.fillStyle = '#e0e0e0'
+          ctx.fillStyle = noteColor
           ctx.font = isMobile ? '22px sans-serif' : '24px sans-serif'
         }
         const accidental = position === 'sharp' ? '♯' : '♭'
@@ -149,7 +199,7 @@ const ScaleDisplay: React.FC<ScaleDisplayProps> = ({ pedalPositions, onPedalChan
       // Draw note head
       const noteSize = isMobile ? 8 : 9
       ctx.save()
-      ctx.fillStyle = '#e0e0e0'
+      ctx.fillStyle = noteColor
       ctx.beginPath()
       ctx.ellipse(x, y, noteSize, noteSize * 0.7, -20 * Math.PI / 180, 0, 2 * Math.PI)
       ctx.fill()
@@ -173,7 +223,7 @@ const ScaleDisplay: React.FC<ScaleDisplayProps> = ({ pedalPositions, onPedalChan
       }
     })
 
-  }, [pedalPositions, hoveredNote, highlightedNote])
+  }, [pedalPositions, hoveredNote, highlightedNote, themeUpdate])
 
   const handleCanvasClick = (event: React.MouseEvent<HTMLCanvasElement>) => {
     if (!onPedalChange) return

@@ -1,5 +1,8 @@
 import { useState, useEffect } from 'react'
+import './styles/theme.css'
 import './App.css'
+import { ThemeProvider } from './theme/ThemeProvider'
+import { ThemeToggle } from './components/ThemeToggle'
 import HarpStrings from './components/HarpStrings'
 import LeverHarpStrings from './components/LeverHarpStrings'
 import HarpPedalDiagram from './components/HarpPedalDiagram'
@@ -10,6 +13,7 @@ import ScaleDisplay from './components/ScaleDisplay'
 import { PedalPositions, PedalNote, PedalPosition, HarpMode, LeverHarpString } from './types'
 import { useAudioEngine } from './hooks/useAudioEngine'
 import { HarpRange, generateLeverHarpStrings } from './utils/musicTheory'
+import { findMatchingPreset } from './services/presetLibrary'
 
 const initialPedals: PedalPositions = {
   D: 'natural',
@@ -21,15 +25,33 @@ const initialPedals: PedalPositions = {
   A: 'natural'
 }
 
-function App() {
+function AppContent() {
   const [pedalPositions, setPedalPositions] = useState<PedalPositions>(initialPedals)
   const [currentRange, setCurrentRange] = useState<HarpRange>('middle') // Start with middle range for better mobile experience
   const [isHoverMode, setIsHoverMode] = useState(false)
-  const [currentPresetName, setCurrentPresetName] = useState<string>('C Major')
+  const [currentPresetName, setCurrentPresetName] = useState<string>(() => {
+    // Check if initial pedals match a preset
+    const matchingPreset = findMatchingPreset(initialPedals)
+    return matchingPreset || 'C Major'
+  })
   const [highlightedPedal, setHighlightedPedal] = useState<PedalNote | null>(null)
   const [harpMode, setHarpMode] = useState<HarpMode>('pedal')
   const [leverHarpStrings, setLeverHarpStrings] = useState<LeverHarpString[]>(() => generateLeverHarpStrings())
   const audioEngine = useAudioEngine()
+
+  // Handle lever toggling
+  const handleLeverToggle = (stringIndex: number) => {
+    setLeverHarpStrings(prev => {
+      const newStrings = [...prev]
+      if (newStrings[stringIndex]) {
+        newStrings[stringIndex] = {
+          ...newStrings[stringIndex],
+          leverEngaged: !newStrings[stringIndex].leverEngaged
+        }
+      }
+      return newStrings
+    })
+  }
 
   useEffect(() => {
     const preventZoom = (e: TouchEvent) => {
@@ -48,12 +70,16 @@ function App() {
   }, [])
 
   const handlePedalChange = (pedal: PedalNote, position: PedalPosition) => {
-    setPedalPositions(prev => ({
-      ...prev,
+    const newPositions = {
+      ...pedalPositions,
       [pedal]: position
-    }))
-    setCurrentPresetName('Custom')
-    
+    }
+    setPedalPositions(newPositions)
+
+    // Check if the new positions match any known preset
+    const matchingPreset = findMatchingPreset(newPositions)
+    setCurrentPresetName(matchingPreset || 'Custom')
+
     // Highlight the pedal when it's changed from the scale display
     setHighlightedPedal(pedal)
     setTimeout(() => setHighlightedPedal(null), 1000)
@@ -88,45 +114,52 @@ function App() {
       
       <div className="app-header">
         <h1 className="app-title">Harp Glissando Studio</h1>
-        
+
         <div className="header-controls">
-          {/* Harp Mode Toggle */}
-          <div className="harp-mode-toggle">
-            <button
-              className={`mode-btn ${harpMode === 'pedal' ? 'active' : ''}`}
-              onClick={() => setHarpMode('pedal')}
-            >
-              Pedal Harp
-            </button>
-            <button
-              className={`mode-btn ${harpMode === 'lever' ? 'active' : ''}`}
-              onClick={() => setHarpMode('lever')}
-            >
-              Lever Harp
-            </button>
-          </div>
-          
-          {/* Only show range selector for pedal harp */}
-          {harpMode === 'pedal' && (
-            <RangeSelector 
-              currentRange={currentRange}
-              onRangeChange={setCurrentRange}
-            />
-          )}
-          
-          {/* Show hover toggle only on desktop */}
-          {window.innerWidth >= 768 && (
-            <label className="hover-toggle-container">
-              <input 
-                type="checkbox" 
-                checked={isHoverMode}
-                onChange={(e) => setIsHoverMode(e.target.checked)}
-                className="hover-checkbox"
+          <div className="header-controls-left">
+            {/* Harp Mode Toggle - Always on the left */}
+            <div className="harp-mode-toggle">
+              <button
+                className={`mode-btn ${harpMode === 'pedal' ? 'active' : ''}`}
+                onClick={() => setHarpMode('pedal')}
+              >
+                Pedal Harp
+              </button>
+              <button
+                className={`mode-btn ${harpMode === 'lever' ? 'active' : ''}`}
+                onClick={() => setHarpMode('lever')}
+              >
+                Lever Harp
+              </button>
+            </div>
+
+            {/* Only show range selector for pedal harp */}
+            {harpMode === 'pedal' && (
+              <RangeSelector
+                currentRange={currentRange}
+                onRangeChange={setCurrentRange}
               />
-              <span className="hover-slider"></span>
-              <span className="hover-label">{isHoverMode ? 'Hover' : 'Click'}</span>
-            </label>
-          )}
+            )}
+          </div>
+
+          <div className="header-controls-right">
+            {/* Theme Toggle */}
+            <ThemeToggle />
+
+            {/* Show hover toggle only on desktop */}
+            {window.innerWidth >= 768 && (
+              <label className="hover-toggle-container">
+                <input
+                  type="checkbox"
+                  checked={isHoverMode}
+                  onChange={(e) => setIsHoverMode(e.target.checked)}
+                  className="hover-checkbox"
+                />
+                <span className="hover-slider"></span>
+                <span className="hover-label">{isHoverMode ? 'Hover' : 'Click'}</span>
+              </label>
+            )}
+          </div>
         </div>
       </div>
       
@@ -141,6 +174,7 @@ function App() {
           />
         ) : (
           <LeverHarpStrings
+            strings={leverHarpStrings}
             onStringPlay={handleStringPlay}
             onGlissando={handleGlissando}
             hoverMode={isHoverMode}
@@ -168,12 +202,21 @@ function App() {
         </div>
       ) : (
         <div className="controls">
-          <LeverHarpDiagram 
+          <LeverHarpDiagram
             strings={leverHarpStrings}
+            onStringClick={handleLeverToggle}
           />
         </div>
       )}
     </div>
+  )
+}
+
+function App() {
+  return (
+    <ThemeProvider>
+      <AppContent />
+    </ThemeProvider>
   )
 }
 

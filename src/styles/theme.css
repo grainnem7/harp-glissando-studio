@@ -1,0 +1,236 @@
+/* =================================================================
+   Complete Theme System with CSS Variables
+   Light and Dark Mode Support
+   ================================================================= */
+
+:root {
+  /* Typography & Layout */
+  --font-sans: ui-sans-serif, system-ui, 'Segoe UI', Roboto, Helvetica, Arial, 'Apple Color Emoji', 'Segoe UI Emoji';
+  --radius: 4px;
+  --radius-lg: 8px;
+  --radius-xl: 12px;
+  --transition: all 0.2s ease;
+
+  /* =============================================
+     LIGHT MODE PALETTE (DEFAULT)
+     ============================================= */
+
+  /* Core backgrounds */
+  --bg: #ffffff;
+  --bg-panel: #f6f7f9;
+  --bg-gradient: linear-gradient(135deg, #f8f8fb 0%, #e9ebf1 100%);
+
+  /* Text colors */
+  --text: #0b0c0d;
+  --muted: #5b6066;
+
+  /* Borders */
+  --border: #d9dee3;
+
+  /* Buttons */
+  --button-bg: #e9ecf1;
+  --button-text: #0b0c0d;
+  --button-hover: #d0d4db;
+  --hover-bg: rgba(0, 0, 0, 0.04);
+
+  /* Active/focus states */
+  --active: #0b6bfd;
+  --focus: 0 0 0 3px rgba(11, 107, 253, 0.4);
+
+  /* Harp string colors - Enhanced contrast for light mode */
+  --string-c: #d12a2a;      /* C strings - red */
+  --string-f: #142b73;      /* F strings - navy */
+  --string-default: #555555; /* Other strings - darker for better visibility */
+  --string-disabled: #aaaaaa; /* Disabled strings */
+
+  /* Pedal diagram specific */
+  --pedal-track: #e9ecf1;
+  --pedal-thumb: #3c3f44;
+  --pedal-label: var(--muted);
+  --pedal-active: #9c6ade;
+  --pedal-active-shadow: rgba(156, 106, 222, 0.3);
+  --pedal-indicator: rgba(0, 0, 0, 0.5);
+  --pedal-bg: rgba(0, 0, 0, 0.03);
+  --pedal-hover: radial-gradient(ellipse at center, rgba(0, 0, 0, 0.08) 0%, transparent 70%);
+  --pedal-marker-bg: rgba(0, 0, 0, 0.25);
+
+  /* Header specific */
+  --header-bg: rgba(255, 255, 255, 0.95);
+  --header-border: rgba(0, 0, 0, 0.1);
+
+  /* Control panel */
+  --control-bg: rgba(255, 255, 255, 0.9);
+
+  /* Toggle switch */
+  --toggle-bg: rgba(0, 0, 0, 0.2);
+  --toggle-border: rgba(0, 0, 0, 0.3);
+  --toggle-active: #9c6ade;
+  --toggle-thumb: white;
+
+  /* Scrollbar */
+  --scrollbar-track: #e9ecf1;
+  --scrollbar-thumb: #c8cbd0;
+  --scrollbar-thumb-hover: #a8b0ba;
+
+  /* Shadows */
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.05);
+  --shadow-md: 0 4px 6px rgba(0, 0, 0, 0.1);
+  --shadow-lg: 0 10px 30px rgba(0, 0, 0, 0.15);
+
+  /* Modal/overlay */
+  --overlay-bg: rgba(255, 255, 255, 0.98);
+
+  /* Staff and notation */
+  --staff-bg: #ffffff;        /* White background for staff */
+  --staff-lines: #000000;     /* Black staff lines for maximum visibility */
+  --note: #000000;            /* Black notes for maximum visibility */
+  --note-accent: #000000;     /* Black for accented notes */
+  --note-disabled: #888888;   /* Grey for disabled notes */
+}
+
+/* =============================================
+   DARK MODE PALETTE
+   ============================================= */
+html[data-theme="dark"] {
+  /* Core backgrounds */
+  --bg: #0f1115;
+  --bg-panel: #171a21;
+  --bg-gradient: linear-gradient(135deg, #1a1a2e 0%, #0f0f1e 100%);
+
+  /* Text colors */
+  --text: #f2f4f8;
+  --muted: #a8b0ba;
+
+  /* Borders */
+  --border: #2a2f38;
+
+  /* Buttons */
+  --button-bg: #222733;
+  --button-text: #f2f4f8;
+  --button-hover: #333845;
+  --hover-bg: rgba(255, 255, 255, 0.05);
+
+  /* Active/focus states */
+  --active: #4ea3ff;
+  --focus: 0 0 0 3px rgba(78, 163, 255, 0.4);
+
+  /* Harp string colors for dark mode */
+  --string-c: #ff6666;       /* C strings - lighter red */
+  --string-f: #6b85ff;       /* F strings - lighter blue */
+  --string-default: #cfd5dd; /* Other strings */
+  --string-disabled: #5a5f68;
+
+  /* Pedal diagram specific for dark mode */
+  --pedal-track: #1c2230;
+  --pedal-thumb: #dce3ee;
+  --pedal-label: var(--muted);
+  --pedal-active: #9c6ade;
+  --pedal-active-shadow: rgba(156, 106, 222, 0.5);
+  --pedal-indicator: rgba(255, 255, 255, 0.5);
+  --pedal-bg: rgba(255, 255, 255, 0.03);
+  --pedal-hover: radial-gradient(ellipse at center, rgba(255, 255, 255, 0.08) 0%, transparent 70%);
+  --pedal-marker-bg: rgba(255, 255, 255, 0.25);
+
+  /* Header specific for dark */
+  --header-bg: rgba(0, 0, 0, 0.6);
+  --header-border: rgba(255, 255, 255, 0.1);
+
+  /* Control panel for dark */
+  --control-bg: rgba(0, 0, 0, 0.4);
+
+  /* Toggle switch for dark */
+  --toggle-bg: rgba(255, 255, 255, 0.2);
+  --toggle-border: rgba(255, 255, 255, 0.3);
+  --toggle-active: #9c6ade;
+  --toggle-thumb: white;
+
+  /* Scrollbar for dark */
+  --scrollbar-track: #222733;
+  --scrollbar-thumb: #3c3f44;
+  --scrollbar-thumb-hover: #5a5f68;
+
+  /* Shadows for dark */
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.2);
+  --shadow-md: 0 4px 6px rgba(0, 0, 0, 0.4);
+  --shadow-lg: 0 10px 30px rgba(0, 0, 0, 0.8);
+
+  /* Modal/overlay for dark */
+  --overlay-bg: rgba(15, 17, 21, 0.98);
+
+  /* Staff and notation for dark mode */
+  --staff-bg: #0f1115;        /* Dark background for staff */
+  --staff-lines: #f2f4f8;     /* White staff lines to match notes */
+  --note: #f2f4f8;            /* White notes for readability */
+  --note-accent: #ffffff;     /* White for accented notes */
+  --note-disabled: #666666;   /* Grey for disabled notes */
+}
+
+/* =============================================
+   GLOBAL STYLES
+   ============================================= */
+
+/* Smooth transition for theme changes - excluding canvases */
+*:not(canvas) {
+  transition: background-color 0.3s ease,
+              color 0.3s ease,
+              border-color 0.3s ease,
+              box-shadow 0.3s ease;
+}
+
+/* Prevent transition on page load */
+html.no-transition * {
+  transition: none !important;
+}
+
+/* Base body styles */
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font-sans);
+}
+
+/* Scrollbar styles */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: var(--scrollbar-track);
+  border-radius: 4px;
+}
+
+::-webkit-scrollbar-thumb {
+  background: var(--scrollbar-thumb);
+  border-radius: 4px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: var(--scrollbar-thumb-hover);
+}
+
+/* Focus visible styles */
+:focus-visible {
+  outline: none;
+  box-shadow: var(--focus);
+}
+
+/* Selection styles */
+::selection {
+  background-color: var(--active);
+  color: white;
+}
+
+/* Disabled state */
+:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+/* Print styles */
+@media print {
+  :root {
+    --bg: white;
+    --text: black;
+  }
+}

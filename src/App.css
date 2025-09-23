@@ -4,8 +4,8 @@
   height: 100dvh; /* Dynamic viewport height for mobile browsers */
   display: flex;
   flex-direction: column;
-  background: linear-gradient(135deg, #1a1a2e 0%, #0f0f1e 100%);
-  color: white;
+  background: var(--bg);
+  color: var(--text);
   overflow: hidden;
   padding-top: env(safe-area-inset-top);
 }
@@ -15,8 +15,8 @@
   align-items: center;
   justify-content: space-between;
   padding: 15px;
-  background: rgba(0, 0, 0, 0.4);
-  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+  background: var(--header-bg);
+  border-bottom: 1px solid var(--header-border);
   z-index: 100;
   gap: 15px;
   backdrop-filter: blur(10px);
@@ -25,10 +25,10 @@
 .app-title {
   font-size: 20px;
   font-weight: 600;
-  color: white;
+  color: var(--text);
   margin: 0;
   white-space: nowrap;
-  background: linear-gradient(135deg, #fff 0%, #ccc 100%);
+  background: linear-gradient(135deg, var(--text) 0%, var(--muted) 100%);
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;
   background-clip: text;
@@ -39,7 +39,19 @@
   gap: 15px;
   align-items: center;
   flex: 1;
-  justify-content: flex-end;
+  justify-content: space-between;
+}
+
+.header-controls-left {
+  display: flex;
+  gap: 15px;
+  align-items: center;
+}
+
+.header-controls-right {
+  display: flex;
+  gap: 15px;
+  align-items: center;
 }
 
 .hover-toggle-container {
@@ -58,10 +70,10 @@
   position: relative;
   width: 40px;
   height: 20px;
-  background: rgba(255, 255, 255, 0.2);
+  background: var(--toggle-bg);
   border-radius: 20px;
   transition: all 0.3s ease;
-  border: 1px solid rgba(255, 255, 255, 0.3);
+  border: 1px solid var(--toggle-border);
 }
 
 .hover-slider::before {
@@ -71,15 +83,15 @@
   left: 2px;
   width: 14px;
   height: 14px;
-  background: white;
+  background: var(--toggle-thumb);
   border-radius: 50%;
   transition: all 0.3s ease;
   box-shadow: 0 2px 4px rgba(0, 0, 0, 0.2);
 }
 
 .hover-checkbox:checked + .hover-slider {
-  background: #9c6ade;
-  border-color: #9c6ade;
+  background: var(--toggle-active);
+  border-color: var(--toggle-active);
 }
 
 .hover-checkbox:checked + .hover-slider::before {
@@ -88,26 +100,27 @@
 
 .hover-label {
   font-size: 12px;
-  color: rgba(255, 255, 255, 0.8);
+  color: var(--muted);
   font-weight: 500;
   min-width: 35px;
 }
 
 .hover-toggle-container:hover .hover-label {
-  color: white;
+  color: var(--text);
 }
 
 .hover-toggle-container:hover .hover-slider {
-  border-color: rgba(255, 255, 255, 0.5);
+  border-color: var(--active);
 }
 
 /* Harp Mode Toggle */
 .harp-mode-toggle {
   display: flex;
-  background: rgba(0, 0, 0, 0.3);
+  background: var(--button-bg);
   border-radius: 6px;
   padding: 2px;
   gap: 2px;
+  flex-shrink: 0; /* Prevent shrinking */
 }
 
 .mode-btn {
@@ -115,7 +128,7 @@
   background: transparent;
   border: none;
   border-radius: 4px;
-  color: rgba(255, 255, 255, 0.6);
+  color: var(--muted);
   font-size: 13px;
   font-weight: 500;
   cursor: pointer;
@@ -124,18 +137,18 @@
 }
 
 .mode-btn:hover {
-  color: rgba(255, 255, 255, 0.8);
-  background: rgba(255, 255, 255, 0.05);
+  color: var(--text);
+  background: var(--hover-bg);
 }
 
 .mode-btn.active {
-  background: rgba(156, 106, 222, 0.3);
-  color: white;
-  box-shadow: 0 0 10px rgba(156, 106, 222, 0.3);
+  background: var(--pedal-active-shadow);
+  color: var(--text);
+  box-shadow: 0 0 10px var(--pedal-active-shadow);
 }
 
 .mode-btn.active:hover {
-  background: rgba(156, 106, 222, 0.4);
+  background: var(--pedal-active-shadow);
 }
 
 .main-content {
@@ -146,8 +159,8 @@
 
 .controls {
   min-height: auto;
-  background: linear-gradient(180deg, rgba(0, 0, 0, 0.3) 0%, rgba(0, 0, 0, 0.4) 100%);
-  border-top: 1px solid rgba(255, 255, 255, 0.1);
+  background: var(--control-bg);
+  border-top: 1px solid var(--border);
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -176,6 +189,11 @@
   
   .header-controls {
     width: 100%;
+    gap: 8px;
+  }
+
+  .header-controls-left,
+  .header-controls-right {
     gap: 8px;
   }
   

@@ -6,10 +6,29 @@ import { calculateLeverHarpPitch } from '../utils/musicTheory'
 interface LeverHarpDiagramProps {
   strings: LeverHarpString[]
   highlightedString?: number | null
+  onStringClick?: (stringIndex: number) => void
 }
 
-const LeverHarpDiagram: React.FC<LeverHarpDiagramProps> = ({ strings, highlightedString }) => {
+const LeverHarpDiagram: React.FC<LeverHarpDiagramProps> = ({ strings, highlightedString, onStringClick }) => {
   const canvasRef = useRef<HTMLCanvasElement>(null)
+  const [themeUpdate, setThemeUpdate] = React.useState(0)
+
+  // Store click regions for each note
+  const noteRegions = useRef<{ stringIndex: number; x: number; y: number; width: number; height: number }[]>([])
+
+  // Watch for theme changes
+  useEffect(() => {
+    const observer = new MutationObserver(() => {
+      setThemeUpdate(prev => prev + 1)
+    })
+
+    observer.observe(document.documentElement, {
+      attributes: true,
+      attributeFilter: ['data-theme']
+    })
+
+    return () => observer.disconnect()
+  }, [])
 
   useEffect(() => {
     const canvas = canvasRef.current
@@ -21,39 +40,72 @@ const LeverHarpDiagram: React.FC<LeverHarpDiagramProps> = ({ strings, highlighte
     // Get device pixel ratio for sharp rendering
     const dpr = window.devicePixelRatio || 1
     const rect = canvas.getBoundingClientRect()
-    
+    const width = rect.width
+    const height = rect.height
+
     // Set actual size in memory
-    canvas.width = rect.width * dpr
-    canvas.height = rect.height * dpr
-    
+    canvas.width = width * dpr
+    canvas.height = height * dpr
+
     // Scale context to match device pixel ratio
     ctx.scale(dpr, dpr)
-    
+
     // Clear canvas
-    ctx.clearRect(0, 0, rect.width, rect.height)
+    ctx.clearRect(0, 0, width, height)
+
+    // Get colors from CSS variables
+    const computedStyle = getComputedStyle(document.documentElement)
+    const theme = document.documentElement.getAttribute('data-theme') || 'light'
+
+    // Get CSS variables with fallbacks
+    let staffBg = computedStyle.getPropertyValue('--staff-bg').trim()
+    let staffLines = computedStyle.getPropertyValue('--staff-lines').trim()
+    let noteColor = computedStyle.getPropertyValue('--note').trim()
+    let mutedColor = computedStyle.getPropertyValue('--muted').trim()
+
+    // Fallback values if CSS variables are not set
+    if (!staffBg) {
+      staffBg = theme === 'dark' ? '#0f1115' : '#ffffff'
+    }
+    if (!staffLines) {
+      staffLines = theme === 'dark' ? '#f2f4f8' : '#000000'
+    }
+    if (!noteColor) {
+      noteColor = theme === 'dark' ? '#f2f4f8' : '#000000'
+    }
+    if (!mutedColor) {
+      mutedColor = theme === 'dark' ? '#a8b0ba' : '#5b6066'
+    }
+
+    // Fill background with staff background color
+    ctx.fillStyle = staffBg
+    ctx.fillRect(0, 0, width, height)
 
     // Set up drawing properties
-    ctx.strokeStyle = '#e0e0e0'
-    ctx.fillStyle = '#e0e0e0'
+    ctx.strokeStyle = staffLines
+    ctx.fillStyle = noteColor
     ctx.lineWidth = 1
 
     const leftMargin = 80
     const rightMargin = 20
-    const availableWidth = rect.width - leftMargin - rightMargin
+    const availableWidth = width - leftMargin - rightMargin
     const noteSpacing = availableWidth / strings.length
+
+    // Clear note regions for new drawing
+    noteRegions.current = []
     
     // Single continuous staff
     const staffTop = 80
     const staffLineSpacing = 10
     
     // Draw continuous staff lines
-    ctx.strokeStyle = '#e0e0e0'
+    ctx.strokeStyle = staffLines
     ctx.lineWidth = 1
     for (let i = 0; i < 5; i++) {
       const y = staffTop + (i * staffLineSpacing)
       ctx.beginPath()
       ctx.moveTo(leftMargin - 10, y)
-      ctx.lineTo(rect.width - rightMargin, y)
+      ctx.lineTo(width - rightMargin, y)
       ctx.stroke()
     }
     
@@ -80,7 +132,7 @@ const LeverHarpDiagram: React.FC<LeverHarpDiagramProps> = ({ strings, highlighte
         // Switch to treble clef
         currentClef = 'treble'
         ctx.font = '30px serif'
-        ctx.fillStyle = '#e0e0e0'
+        ctx.fillStyle = noteColor
         ctx.fillText('𝄞', x - 30, staffTop + 25)
         lastClefX = x
       }
@@ -88,7 +140,7 @@ const LeverHarpDiagram: React.FC<LeverHarpDiagramProps> = ({ strings, highlighte
       // Draw initial bass clef if we haven't drawn any clef yet
       if (stringIndex === 0) {
         ctx.font = '30px serif'
-        ctx.fillStyle = '#e0e0e0'
+        ctx.fillStyle = noteColor
         ctx.fillText('𝄢', leftMargin - 60, staffTop + 25)
       }
       
@@ -133,7 +185,17 @@ const LeverHarpDiagram: React.FC<LeverHarpDiagramProps> = ({ strings, highlighte
       }
       
       const y = staffTop + (yPos * staffLineSpacing)
-      
+
+      // Store click region
+      const regionSize = 20
+      noteRegions.current.push({
+        stringIndex,
+        x: x - regionSize/2,
+        y: y - regionSize/2,
+        width: regionSize,
+        height: regionSize
+      })
+
       // Highlight if needed
       if (highlightedString === stringIndex) {
         ctx.save()
@@ -148,7 +210,7 @@ const LeverHarpDiagram: React.FC<LeverHarpDiagramProps> = ({ strings, highlighte
       if (hasSharp || hasFlat) {
         ctx.save()
         ctx.font = '14px sans-serif'
-        ctx.fillStyle = highlightedString === stringIndex ? '#9c6ade' : '#e0e0e0'
+        ctx.fillStyle = highlightedString === stringIndex ? '#9c6ade' : noteColor
         const accidental = hasSharp ? '♯' : '♭'
         ctx.fillText(accidental, x - 12, y + 5)
         ctx.restore()
@@ -156,14 +218,14 @@ const LeverHarpDiagram: React.FC<LeverHarpDiagramProps> = ({ strings, highlighte
       
       // Draw note head
       ctx.save()
-      ctx.fillStyle = highlightedString === stringIndex ? '#9c6ade' : '#e0e0e0'
+      ctx.fillStyle = highlightedString === stringIndex ? '#9c6ade' : noteColor
       ctx.beginPath()
       ctx.ellipse(x, y, 5, 3.5, -20 * Math.PI / 180, 0, 2 * Math.PI)
       ctx.fill()
       ctx.restore()
       
       // Draw stem
-      ctx.strokeStyle = highlightedString === stringIndex ? '#9c6ade' : '#e0e0e0'
+      ctx.strokeStyle = highlightedString === stringIndex ? '#9c6ade' : noteColor
       ctx.beginPath()
       if (yPos <= 2.5) {
         // Stem down for high notes
@@ -177,7 +239,7 @@ const LeverHarpDiagram: React.FC<LeverHarpDiagramProps> = ({ strings, highlighte
       ctx.stroke()
       
       // Draw ledger lines if needed
-      ctx.strokeStyle = '#e0e0e0'
+      ctx.strokeStyle = staffLines
       if (yPos >= 5) {
         // Ledger lines below staff
         for (let i = 5; i <= Math.floor(yPos); i++) {
@@ -205,7 +267,7 @@ const LeverHarpDiagram: React.FC<LeverHarpDiagramProps> = ({ strings, highlighte
       // Draw string number below staff
       ctx.save()
       ctx.font = '8px sans-serif'
-      ctx.fillStyle = '#666'
+      ctx.fillStyle = mutedColor
       ctx.textAlign = 'center'
       ctx.fillText(`${stringIndex + 1}`, x, staffTop + 70)
       ctx.restore()
@@ -214,19 +276,40 @@ const LeverHarpDiagram: React.FC<LeverHarpDiagramProps> = ({ strings, highlighte
     // Draw title
     ctx.save()
     ctx.font = '14px sans-serif'
-    ctx.fillStyle = 'rgba(255, 255, 255, 0.6)'
+    ctx.fillStyle = mutedColor
     ctx.textAlign = 'center'
-    ctx.fillText('Lever Harp Range (34 strings)', rect.width / 2, 20)
+    ctx.fillText('Lever Harp Range (34 strings)', width / 2, 20)
     ctx.restore()
     
-  }, [strings, highlightedString])
+  }, [strings, highlightedString, themeUpdate])
+
+  const handleCanvasClick = (event: React.MouseEvent<HTMLCanvasElement>) => {
+    if (!onStringClick) return
+
+    const canvas = canvasRef.current
+    if (!canvas) return
+
+    const rect = canvas.getBoundingClientRect()
+    const x = event.clientX - rect.left
+    const y = event.clientY - rect.top
+
+    // Check which note was clicked
+    for (const region of noteRegions.current) {
+      if (x >= region.x && x <= region.x + region.width &&
+          y >= region.y && y <= region.y + region.height) {
+        onStringClick(region.stringIndex)
+        break
+      }
+    }
+  }
 
   return (
     <div className="lever-harp-diagram">
-      <canvas 
+      <canvas
         ref={canvasRef}
         className="lever-diagram-canvas"
-        style={{ width: '100%', height: window.innerWidth >= 769 ? '250px' : '400px' }}
+        style={{ width: '100%', height: window.innerWidth >= 769 ? '250px' : '400px', cursor: onStringClick ? 'pointer' : 'default' }}
+        onClick={handleCanvasClick}
       />
     </div>
   )
