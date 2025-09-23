@@ -168,64 +168,86 @@ export function getScaleFromPedals(pedalPositions: PedalPositions): string[] {
 
 // Lever Harp Functions
 export function generateLeverHarpStrings(): LeverHarpString[] {
-  const strings: LeverHarpString[] = []
-  
-  // Standard 34-string lever harp tuning in E♭ major
-  // Starting from C2 to A6
-  const leverHarpTuning = [
+  // Exact 34-string lever harp configuration (C2 to A6)
+  // This is the fixed string layout - only accidentals change with levers/presets
+  const leverHarpLayout = [
+    // Octave 2 (strings 1-7)
     { note: 'C', octave: 2 },
     { note: 'D', octave: 2 },
-    { note: 'E', octave: 2, flat: true }, // E♭
+    { note: 'E', octave: 2 },
     { note: 'F', octave: 2 },
     { note: 'G', octave: 2 },
-    { note: 'A', octave: 2, flat: true }, // A♭
-    { note: 'B', octave: 2, flat: true }, // B♭
-    // Continue pattern for all octaves
+    { note: 'A', octave: 2 },
+    { note: 'B', octave: 2 },
+    // Octave 3 (strings 8-14)
+    { note: 'C', octave: 3 },
+    { note: 'D', octave: 3 },
+    { note: 'E', octave: 3 },
+    { note: 'F', octave: 3 },
+    { note: 'G', octave: 3 },
+    { note: 'A', octave: 3 },
+    { note: 'B', octave: 3 },
+    // Octave 4 (strings 15-21) - Middle C is string 15
+    { note: 'C', octave: 4 },
+    { note: 'D', octave: 4 },
+    { note: 'E', octave: 4 },
+    { note: 'F', octave: 4 },
+    { note: 'G', octave: 4 },
+    { note: 'A', octave: 4 },
+    { note: 'B', octave: 4 },
+    // Octave 5 (strings 22-28)
+    { note: 'C', octave: 5 },
+    { note: 'D', octave: 5 },
+    { note: 'E', octave: 5 },
+    { note: 'F', octave: 5 },
+    { note: 'G', octave: 5 },
+    { note: 'A', octave: 5 },
+    { note: 'B', octave: 5 },
+    // Octave 6 (strings 29-34)
+    { note: 'C', octave: 6 },
+    { note: 'D', octave: 6 },
+    { note: 'E', octave: 6 },
+    { note: 'F', octave: 6 },
+    { note: 'G', octave: 6 },
+    { note: 'A', octave: 6 },
   ]
-  
-  // Generate all 34 strings from C2 to A6
-  let stringIndex = 0
-  for (let octave = 2; octave <= 6; octave++) {
-    const notes = octave === 6 ? ['C', 'D', 'E', 'F', 'G', 'A'] : noteOrder
-    
-    for (const note of notes) {
-      // In E♭ major tuning, E, A, and B are flat
-      const isFlat = ['E', 'A', 'B'].includes(note)
-      const baseNote = isFlat ? `${note}b` : note
-      const color = note === 'C' ? 'red' : note === 'F' ? 'navy' : 'neutral'
-      
-      // Calculate base frequency (with flat if needed)
-      let frequencyKey = `${note}${octave}`
-      if (isFlat) {
-        if (note === 'E') {
-          frequencyKey = `D#${octave}`
-        } else if (note === 'A') {
-          frequencyKey = `G#${octave}`
-        } else if (note === 'B') {
-          frequencyKey = `A#${octave}`
-        }
+
+  const strings: LeverHarpString[] = []
+
+  leverHarpLayout.forEach((config, index) => {
+    const { note, octave } = config
+
+    // Default to E♭ major tuning (E, A, B are flat)
+    const isFlat = ['E', 'A', 'B'].includes(note)
+    const baseNote = isFlat ? `${note}b` : note
+    const color = note === 'C' ? 'red' : note === 'F' ? 'navy' : 'neutral'
+
+    // Calculate base frequency (with flat if needed)
+    let frequencyKey = `${note}${octave}`
+    if (isFlat) {
+      if (note === 'E') {
+        frequencyKey = `D#${octave}`
+      } else if (note === 'A') {
+        frequencyKey = `G#${octave}`
+      } else if (note === 'B') {
+        frequencyKey = `A#${octave}`
       }
-      
-      const baseFrequency = frequencies[frequencyKey] || 440
-      
-      strings.push({
-        note: baseNote,
-        baseNote: baseNote,
-        octave,
-        frequency: baseFrequency,
-        color,
-        position: stringIndex,
-        leverEngaged: false,
-        stringIndex
-      })
-      
-      stringIndex++
-      
-      // Stop at A6 (34 strings total)
-      if (octave === 6 && note === 'A') break
     }
-  }
-  
+
+    const baseFrequency = frequencies[frequencyKey] || 440
+
+    strings.push({
+      note: baseNote,
+      baseNote: baseNote,
+      octave,
+      frequency: baseFrequency,
+      color,
+      position: index,
+      leverEngaged: false,
+      stringIndex: index
+    })
+  })
+
   return strings
 }
 

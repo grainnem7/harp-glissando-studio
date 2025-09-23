@@ -9,6 +9,49 @@ interface LeverHarpDiagramProps {
   onStringClick?: (stringIndex: number) => void
 }
 
+// Fixed position tables for grand staff notation
+// Bass clef: G2 = bottom line (step 0)
+const BASS_STEPS: Record<string, number> = {
+  'C2': -4, // 2 ledger lines below
+  'D2': -3, // space below ledger 1
+  'E2': -2, // ledger 1 below
+  'F2': -1, // space below bottom line
+  'G2':  0, // bottom line
+  'A2':  1, // space
+  'B2':  2, // line
+  'C3':  3, // space
+  'D3':  4, // line
+  'E3':  5, // space
+  'F3':  6, // line
+  'G3':  7, // space
+  'A3':  8, // top line
+  'B3':  9  // space above top line
+}
+
+// Treble clef: E4 = bottom line (step 0)
+const TREBLE_STEPS: Record<string, number> = {
+  'C4': -2, // ledger below
+  'D4': -1, // space below bottom line
+  'E4':  0, // bottom line
+  'F4':  1, // space
+  'G4':  2, // line
+  'A4':  3, // space
+  'B4':  4, // line
+  'C5':  5, // space
+  'D5':  6, // line
+  'E5':  7, // space
+  'F5':  8, // top line
+  'G5':  9, // space above top line
+  'A5': 10, // ledger 1 above
+  'B5': 11, // space
+  'C6': 12, // ledger 2 above
+  'D6': 13, // space
+  'E6': 14, // ledger 3 above
+  'F6': 15, // space
+  'G6': 16, // ledger 4 above
+  'A6': 17  // space above ledger 4
+}
+
 const LeverHarpDiagram: React.FC<LeverHarpDiagramProps> = ({ strings, highlightedString, onStringClick }) => {
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const [themeUpdate, setThemeUpdate] = React.useState(0)
@@ -109,80 +152,56 @@ const LeverHarpDiagram: React.FC<LeverHarpDiagramProps> = ({ strings, highlighte
       ctx.stroke()
     }
     
-    // Find middle C position to determine clef changes
-    let currentClef = 'bass' // Start with bass clef
-    let lastClefX = 0
-    
+    // Draw clefs first
+    // Bass clef for strings 1-14 (C2-B3)
+    ctx.font = '30px serif'
+    ctx.fillStyle = noteColor
+    ctx.fillText('𝄢', leftMargin - 60, staffTop + 25)
+
+    // Treble clef for strings 15-34 (C4-A6)
+    // Position it between string 13 (B3) and string 14 (C4)
+    const trebleClefX = leftMargin + (14 * noteSpacing)
+    ctx.fillText('𝄞', trebleClefX, staffTop + 25)
+
     // Draw notes for all strings
     strings.forEach((string, stringIndex) => {
       const x = leftMargin + (stringIndex * noteSpacing) + (noteSpacing / 2)
-      
+
       // Get the actual pitch based on lever state
       const { note: actualNote } = calculateLeverHarpPitch(string)
       const octave = string.octave
-      
+
       // Extract base note and accidental
       const baseNote = actualNote.replace(/[♯♭b#]/g, '')
       const hasSharp = actualNote.includes('♯') || actualNote.includes('#')
       const hasFlat = actualNote.includes('♭') || actualNote.includes('b')
       
-      // Determine if we need a clef change at middle C (C4)
-      const isMiddleC = baseNote === 'C' && octave === 4
-      if (isMiddleC && currentClef === 'bass' && x > lastClefX + 60) {
-        // Switch to treble clef
-        currentClef = 'treble'
-        ctx.font = '30px serif'
-        ctx.fillStyle = noteColor
-        ctx.fillText('𝄞', x - 30, staffTop + 25)
-        lastClefX = x
-      }
-      
-      // Draw initial bass clef if we haven't drawn any clef yet
-      if (stringIndex === 0) {
-        ctx.font = '30px serif'
-        ctx.fillStyle = noteColor
-        ctx.fillText('𝄢', leftMargin - 60, staffTop + 25)
-      }
-      
-      // Calculate note position on staff
-      // Bass clef: G2 = top line (0), A2 = space above (0.5), B2 = ledger above (-0.5), C3 = middle line (2), etc.
-      // Treble clef: E4 = bottom line (4), F4 = space above (3.5), G4 = second line (3), etc.
-      
-      let yPos: number
-      
+      // Use fixed position tables - no computation
+      // Strings 0-13 (C2-B3) use bass clef
+      // Strings 14-33 (C4-A6) use treble clef
+      const currentClef = stringIndex < 14 ? 'bass' : 'treble'
+      const noteKey = `${baseNote}${octave}`
+
+      let step: number
       if (currentClef === 'bass') {
-        // Bass clef positions - F3 = middle line (position 2)
-        const bassPositions: {[key: string]: number} = {
-          'C': 5,    // C is two ledger lines below
-          'D': 4.5,  // D is space below bottom line
-          'E': 4,    // E is bottom line
-          'F': 3.5,  // F is space above bottom line
-          'G': 3,    // G is second line
-          'A': 2.5,  // A is space above second line
-          'B': 2,    // B is middle line
+        step = BASS_STEPS[noteKey]
+        if (step === undefined) {
+          console.error(`Note ${noteKey} not found in bass clef table`)
+          return
         }
-        yPos = bassPositions[baseNote]
-        
-        // Adjust for octave (going down = higher position numbers)
-        const octaveDiff = 3 - octave  // Bass clef reference is octave 3
-        yPos += octaveDiff * 3.5
       } else {
-        // Treble clef positions - G4 = second line from bottom
-        const treblePositions: {[key: string]: number} = {
-          'C': 5,    // C is ledger line below staff
-          'D': 4.5,  // D is space below E
-          'E': 4,    // E is bottom line
-          'F': 3.5,  // F is space above E
-          'G': 3,    // G is second line
-          'A': 2.5,  // A is space above G
-          'B': 2,    // B is middle line
+        step = TREBLE_STEPS[noteKey]
+        if (step === undefined) {
+          console.error(`Note ${noteKey} not found in treble clef table`)
+          return
         }
-        yPos = treblePositions[baseNote]
-        
-        // Adjust for octave
-        const octaveDiff = octave - 4  // Treble clef reference is octave 4
-        yPos -= octaveDiff * 3.5
       }
+
+      // Convert step to y position
+      // Staff has 5 lines with spacing of staffLineSpacing
+      // Bottom line is at position 4, top line at position 0
+      // Each step is half a line spacing
+      const yPos = 4 - (step * 0.5)
       
       const y = staffTop + (yPos * staffLineSpacing)
 
@@ -240,27 +259,28 @@ const LeverHarpDiagram: React.FC<LeverHarpDiagramProps> = ({ strings, highlighte
       
       // Draw ledger lines if needed
       ctx.strokeStyle = staffLines
-      if (yPos >= 5) {
+      // Ledger lines are needed when step is on even numbers outside 0-8 range
+      // For bass: steps <= -2 (below) or >= 10 (above)
+      // For treble: steps <= -2 (below) or >= 10 (above)
+      if (step <= -2) {
         // Ledger lines below staff
-        for (let i = 5; i <= Math.floor(yPos); i++) {
-          if (i % 1 === 0) { // Only draw on whole line positions
-            const ledgerY = staffTop + (i * staffLineSpacing)
-            ctx.beginPath()
-            ctx.moveTo(x - 8, ledgerY)
-            ctx.lineTo(x + 8, ledgerY)
-            ctx.stroke()
-          }
+        for (let ledgerStep = -2; ledgerStep >= step; ledgerStep -= 2) {
+          const ledgerYPos = 4 - (ledgerStep * 0.5)
+          const ledgerY = staffTop + (ledgerYPos * staffLineSpacing)
+          ctx.beginPath()
+          ctx.moveTo(x - 8, ledgerY)
+          ctx.lineTo(x + 8, ledgerY)
+          ctx.stroke()
         }
-      } else if (yPos <= 0) {
+      } else if (step >= 10) {
         // Ledger lines above staff
-        for (let i = 0; i >= Math.ceil(yPos); i--) {
-          if (i % 1 === 0) { // Only draw on whole line positions
-            const ledgerY = staffTop + (i * staffLineSpacing)
-            ctx.beginPath()
-            ctx.moveTo(x - 8, ledgerY)
-            ctx.lineTo(x + 8, ledgerY)
-            ctx.stroke()
-          }
+        for (let ledgerStep = 10; ledgerStep <= step; ledgerStep += 2) {
+          const ledgerYPos = 4 - (ledgerStep * 0.5)
+          const ledgerY = staffTop + (ledgerYPos * staffLineSpacing)
+          ctx.beginPath()
+          ctx.moveTo(x - 8, ledgerY)
+          ctx.lineTo(x + 8, ledgerY)
+          ctx.stroke()
         }
       }
       
@@ -278,7 +298,7 @@ const LeverHarpDiagram: React.FC<LeverHarpDiagramProps> = ({ strings, highlighte
     ctx.font = '14px sans-serif'
     ctx.fillStyle = mutedColor
     ctx.textAlign = 'center'
-    ctx.fillText('Lever Harp Range (34 strings)', width / 2, 20)
+    ctx.fillText('Lever Harp (34 strings: C2-A6)', width / 2, 20)
     ctx.restore()
     
   }, [strings, highlightedString, themeUpdate])
