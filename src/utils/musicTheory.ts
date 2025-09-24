@@ -24,6 +24,39 @@ const frequencies: { [key: string]: number } = {
 
 export type HarpRange = 'full' | 'upper' | 'middle' | 'lower' | 'compact'
 
+export const RANGES = {
+  full: {
+    startOctave: 1,
+    endOctave: 7,
+    startNote: 0,
+    endNote: 4
+  },
+  upper: {
+    startOctave: 4,
+    endOctave: 7,
+    startNote: 0,
+    endNote: 4
+  },
+  middle: {
+    startOctave: 2,
+    endOctave: 5,
+    startNote: 0,
+    endNote: 6
+  },
+  lower: {
+    startOctave: 1,
+    endOctave: 4,
+    startNote: 0,
+    endNote: 6
+  },
+  compact: {
+    startOctave: 3,
+    endOctave: 4,
+    startNote: 0,
+    endNote: 6
+  }
+}
+
 export function generateHarpStrings(range: HarpRange = 'full'): HarpString[] {
   const strings: HarpString[] = []
   

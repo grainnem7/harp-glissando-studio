@@ -1,10 +1,11 @@
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import './styles/theme.css'
 import './App.css'
 import { ThemeProvider } from './theme/ThemeProvider'
 import { ThemeToggle } from './components/ThemeToggle'
 import HarpStrings from './components/HarpStrings'
 import LeverHarpStrings from './components/LeverHarpStrings'
+import WebcamCapture from './components/WebcamCapture'
 import HarpPedalDiagram from './components/HarpPedalDiagram'
 import LeverHarpDiagram from './components/LeverHarpDiagram'
 import RangeSelector from './components/RangeSelector'
@@ -12,6 +13,8 @@ import LoadingScreen from './components/LoadingScreen'
 import ScaleDisplay from './components/ScaleDisplay'
 import { PedalPositions, PedalNote, PedalPosition, HarpMode, LeverHarpString } from './types'
 import { useAudioEngine } from './hooks/useAudioEngine'
+import { usePoseDetection } from './hooks/usePoseDetection'
+import { useHandDetection } from './hooks/useHandDetection'
 import { HarpRange, generateLeverHarpStrings } from './utils/musicTheory'
 import { findMatchingPreset } from './services/presetLibrary'
 
@@ -37,7 +40,18 @@ function AppContent() {
   const [highlightedPedal, setHighlightedPedal] = useState<PedalNote | null>(null)
   const [harpMode, setHarpMode] = useState<HarpMode>('pedal')
   const [leverHarpStrings, setLeverHarpStrings] = useState<LeverHarpString[]>(() => generateLeverHarpStrings())
+  const [isWebcamMode, setIsWebcamMode] = useState(false)
   const audioEngine = useAudioEngine()
+  const webcamRef = useRef<any>(null)
+  const { poses, isDetecting: isPoseDetecting, startDetection: startPoseDetection, stopDetection: stopPoseDetection } = usePoseDetection(webcamRef)
+  const { hands, isDetecting: isHandDetecting, startDetection: startHandDetection, stopDetection: stopHandDetection, getFingertipPositions } = useHandDetection(webcamRef)
+
+  // Switch harp type when mode changes
+  useEffect(() => {
+    // Use celtic harp for lever mode, concert harp for pedal mode
+    const harpType = harpMode === 'lever' ? 'celtic' : 'concert'
+    audioEngine.setHarpType(harpType)
+  }, [harpMode, audioEngine])
 
   // Handle lever toggling
   const handleLeverToggle = (stringIndex: number) => {
@@ -86,22 +100,24 @@ function AppContent() {
   }
 
   const handleStringPlay = (note: string, octave: number, frequency?: number) => {
+    const harpType = harpMode === 'lever' ? 'celtic' : 'concert'
     if (frequency !== undefined) {
-      // Lever harp mode - use direct frequency
-      audioEngine.playNote(note, octave, frequency)
+      // Lever harp mode - use direct frequency with celtic harp
+      audioEngine.playNote(note, octave, frequency, harpType)
     } else {
-      // Pedal harp mode - use pedal positions
-      audioEngine.playNote(note, octave, pedalPositions)
+      // Pedal harp mode - use pedal positions with concert harp
+      audioEngine.playNote(note, octave, pedalPositions, harpType)
     }
   }
 
   const handleGlissando = (notes: Array<{note: string, octave: number, frequency?: number}>) => {
+    const harpType = harpMode === 'lever' ? 'celtic' : 'concert'
     if (harpMode === 'lever') {
-      // Lever harp mode - frequencies are included in notes
-      audioEngine.playGlissando(notes)
+      // Lever harp mode - frequencies are included in notes with celtic harp
+      audioEngine.playGlissando(notes, undefined, harpType)
     } else {
-      // Pedal harp mode - use pedal positions
-      audioEngine.playGlissando(notes, pedalPositions)
+      // Pedal harp mode - use pedal positions with concert harp
+      audioEngine.playGlissando(notes, pedalPositions, harpType)
     }
   }
 
@@ -114,6 +130,7 @@ function AppContent() {
       
       <div className="app-header">
         <h1 className="app-title">Harp Glissando Studio</h1>
+        {/* Force reload */}
 
         <div className="header-controls">
           <div className="header-controls-left">
@@ -131,6 +148,54 @@ function AppContent() {
               >
                 Lever Harp
               </button>
+            </div>
+
+            {/* Webcam Mode Toggle */}
+            <div className="webcam-toggle">
+              <label className="webcam-toggle-container">
+                <input
+                  type="checkbox"
+                  checked={isWebcamMode}
+                  onChange={(e) => {
+                    setIsWebcamMode(e.target.checked)
+                    if (e.target.checked) {
+                      startPoseDetection()
+                      startHandDetection()
+                    } else {
+                      stopPoseDetection()
+                      stopHandDetection()
+                    }
+                  }}
+                  className="webcam-checkbox"
+                />
+                <span className="webcam-slider"></span>
+                <span className="webcam-label">{isWebcamMode ? 'Webcam' : 'Manual'}</span>
+              </label>
+
+              {/* Pose detection status */}
+              {isWebcamMode && (
+                <div className="pose-detection-status">
+                  <div
+                    className={`status-indicator ${(isPoseDetecting || isHandDetecting) ? 'active' : 'inactive'}`}
+                    style={{
+                      width: '8px',
+                      height: '8px',
+                      borderRadius: '50%',
+                      backgroundColor: (isPoseDetecting || isHandDetecting) ? '#2ed573' : '#ff4757',
+                      marginLeft: '8px',
+                      animation: (isPoseDetecting || isHandDetecting) ? 'pulse 2s infinite' : 'none'
+                    }}
+                  />
+                  <span style={{ fontSize: '10px', marginLeft: '4px', color: 'var(--text-secondary)' }}>
+                    {(isPoseDetecting || isHandDetecting) ? 'TRACKING' : 'INACTIVE'}
+                  </span>
+                  {getFingertipPositions() && (
+                    <span style={{ fontSize: '10px', marginLeft: '8px', color: 'var(--accent-color)' }}>
+                      {getFingertipPositions()?.length} FINGER{getFingertipPositions()?.length !== 1 ? 'S' : ''}
+                    </span>
+                  )}
+                </div>
+              )}
             </div>
 
             {/* Only show range selector for pedal harp */}
@@ -164,23 +229,42 @@ function AppContent() {
       </div>
       
       <div className="main-content">
-        {harpMode === 'pedal' ? (
-          <HarpStrings 
-            range={currentRange}
-            pedalPositions={pedalPositions}
-            onStringPlay={handleStringPlay}
-            onGlissando={handleGlissando}
-            hoverMode={isHoverMode}
-          />
-        ) : (
-          <LeverHarpStrings
-            strings={leverHarpStrings}
-            onStringPlay={handleStringPlay}
-            onGlissando={handleGlissando}
-            hoverMode={isHoverMode}
-            onStringsChange={setLeverHarpStrings}
-          />
-        )}
+        <div className={`content-wrapper ${isWebcamMode ? 'webcam-mode' : ''}`}>
+          {/* Webcam always in background when enabled */}
+          {isWebcamMode && (
+            <div className="webcam-background">
+              <WebcamCapture
+                ref={webcamRef}
+                poses={poses || undefined}
+                pedalPositions={pedalPositions}
+                onStringPlay={handleStringPlay}
+                fingertipPositions={getFingertipPositions() || undefined}
+                currentRange={currentRange as 'full' | 'upper' | 'middle' | 'lower'}
+              />
+            </div>
+          )}
+
+          {/* Regular harp strings always visible */}
+          {harpMode === 'pedal' ? (
+            <HarpStrings
+              range={currentRange}
+              pedalPositions={pedalPositions}
+              onStringPlay={handleStringPlay}
+              onGlissando={handleGlissando}
+              hoverMode={isHoverMode}
+              isWebcamMode={isWebcamMode}
+              fingertipPositions={isWebcamMode ? getFingertipPositions() || undefined : undefined}
+            />
+          ) : (
+            <LeverHarpStrings
+              strings={leverHarpStrings}
+              onStringPlay={handleStringPlay}
+              onGlissando={handleGlissando}
+              hoverMode={isHoverMode}
+              onStringsChange={setLeverHarpStrings}
+            />
+          )}
+        </div>
       </div>
       
       {harpMode === 'pedal' ? (

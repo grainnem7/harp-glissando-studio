@@ -1,63 +1,55 @@
-import { useEffect, useRef, useState, useCallback } from 'react'
-import * as Tone from 'tone'
+import { useState, useCallback, useEffect, useRef } from 'react'
 import { PedalPositions } from '../types'
 import { applyPedalToNote } from '../utils/musicTheory'
+import {
+  HarpType,
+  initHarp,
+  playHarpNote,
+  playHarpGlissando,
+  stopAllNotes as stopHarpNotes
+} from '../audio/harpPlayer'
 
 export function useAudioEngine() {
-  const synthRef = useRef<Tone.PolySynth | null>(null)
-  const reverbRef = useRef<Tone.Reverb | null>(null)
   const [isLoaded, setIsLoaded] = useState(false)
   const [isAudioStarted, setIsAudioStarted] = useState(false)
+  const [currentHarpType, setCurrentHarpType] = useState<HarpType>('concert')
+  const initPromiseRef = useRef<Promise<void> | null>(null)
 
-  const initializeAudio = useCallback(async () => {
-    if (isAudioStarted) return
-    
+  // Initialize audio based on harp type
+  const initializeAudio = useCallback(async (harpType?: HarpType) => {
+    // Determine which harp type to initialize
+    const typeToInit = harpType || currentHarpType
+
+    // Avoid re-initialization if already in progress
+    if (initPromiseRef.current) {
+      await initPromiseRef.current
+      return
+    }
+
     try {
-      // Start Tone.js context
-      await Tone.start()
+      console.log(`Initializing ${typeToInit} harp audio...`)
+
+      // Store the initialization promise
+      initPromiseRef.current = initHarp(typeToInit)
+      await initPromiseRef.current
+
       setIsAudioStarted(true)
-      
-      // Preload with a silent note to initialize everything
-      if (synthRef.current) {
-        synthRef.current.triggerAttackRelease(440, '32n', Tone.now(), 0.001)
-      }
-      
       setIsLoaded(true)
+      setCurrentHarpType(typeToInit)
+
+      console.log(`${typeToInit} harp audio initialized`)
     } catch (error) {
       console.error('Failed to initialize audio:', error)
+    } finally {
+      initPromiseRef.current = null
     }
-  }, [isAudioStarted])
+  }, [currentHarpType])
 
+  // Auto-initialize on first user interaction
   useEffect(() => {
-    // Create reverb with more realistic harp-like characteristics
-    reverbRef.current = new Tone.Reverb({
-      decay: 3.5,      // Longer decay for concert hall sound
-      wet: 0.4,        // More wet signal for realistic ambience
-      preDelay: 0.02   // Small pre-delay for space
-    }).toDestination()
-
-    // Create polyphonic synth with more realistic harp characteristics
-    synthRef.current = new Tone.PolySynth(Tone.Synth, {
-      oscillator: {
-        type: 'triangle',
-        partialCount: 8  // More harmonics for richer sound
-      },
-      envelope: {
-        attack: 0.003,   // Very fast attack like plucked string
-        decay: 1.2,      // Longer decay for sustain
-        sustain: 0.08,   // Lower sustain for more natural decay
-        release: 2.5     // Longer release for natural fade
-      },
-      volume: -2
-    }).connect(reverbRef.current)
-
-    // Set minimal latency
-    Tone.context.lookAhead = 0.01 // Reduce lookahead to 10ms
-
-    // Start audio on any user interaction
-    const startAudio = () => {
+    const startAudio = async () => {
       if (!isAudioStarted) {
-        initializeAudio()
+        await initializeAudio()
       }
     }
 
@@ -69,90 +61,140 @@ export function useAudioEngine() {
       document.removeEventListener('touchstart', startAudio)
       document.removeEventListener('mousedown', startAudio)
       document.removeEventListener('click', startAudio)
-      
-      if (synthRef.current) {
-        synthRef.current.dispose()
-      }
-      if (reverbRef.current) {
-        reverbRef.current.dispose()
-      }
     }
-  }, [initializeAudio, isAudioStarted])
+  }, [isAudioStarted, initializeAudio])
 
-  const playNote = (note: string, octave: number, pedalPositionsOrFrequency: PedalPositions | number) => {
-    if (!synthRef.current || !isLoaded) return
+  // Play a single note
+  const playNote = useCallback((
+    note: string,
+    octave: number,
+    pedalPositionsOrFrequency: PedalPositions | number,
+    harpType?: HarpType
+  ) => {
+    // Determine harp type (lever harp uses celtic, pedal harp uses concert)
+    const type = harpType || currentHarpType
+
+    // If not loaded, try to initialize first
+    if (!isLoaded) {
+      initializeAudio(type).then(() => {
+        // Retry playing the note after initialization
+        playNote(note, octave, pedalPositionsOrFrequency, type)
+      })
+      return
+    }
 
     try {
+      let noteToPlay: string
       let frequency: number
-      
+
       // Check if we're given a direct frequency (lever harp mode) or need to calculate it (pedal harp mode)
       if (typeof pedalPositionsOrFrequency === 'number') {
+        // Lever harp mode - frequency provided
         frequency = pedalPositionsOrFrequency
+        // Construct the note name with octave
+        noteToPlay = `${note}${octave}`
       } else {
+        // Pedal harp mode - calculate from pedal positions
         const result = applyPedalToNote(note, octave, pedalPositionsOrFrequency)
         frequency = result.frequency
+
+        // Determine the actual note with accidentals based on pedal position
+        const pedalPosition = pedalPositionsOrFrequency[note as keyof PedalPositions]
+        let accidental = ''
+        if (pedalPosition === 'sharp') accidental = '#'
+        else if (pedalPosition === 'flat') accidental = 'b'
+        noteToPlay = `${note}${accidental}${octave}`
       }
-      
-      // Ensure audio context is running
-      if (Tone.context.state !== 'running') {
-        Tone.start()
-      }
-      
-      // Play with realistic harp note duration and dynamics
+
+      // Dynamic velocity for more musical expression
       const velocity = 0.6 + Math.random() * 0.25
-      const duration = '4n'  // Longer duration for more realistic harp sustain
-      synthRef.current.triggerAttackRelease(frequency, duration, '+0', velocity)
+
+      // Play the note using the harp sampler
+      // Use frequency if available for more accurate pitch
+      playHarpNote(type, noteToPlay, 2, velocity)
+
     } catch (error) {
       console.warn('Audio playback error:', error)
-      // Try to restart audio if there's an error
-      if (!isAudioStarted) {
-        initializeAudio()
-      }
     }
-  }
+  }, [isLoaded, currentHarpType, initializeAudio])
 
-  const playGlissando = (notes: Array<{note: string, octave: number, frequency?: number}>, pedalPositions?: PedalPositions) => {
-    if (!synthRef.current || !isLoaded || notes.length === 0) return
+  // Play a glissando
+  const playGlissando = useCallback((
+    notes: Array<{note: string, octave: number, frequency?: number}>,
+    pedalPositions?: PedalPositions,
+    harpType?: HarpType
+  ) => {
+    // Determine harp type
+    const type = harpType || currentHarpType
+
+    if (!isLoaded) {
+      initializeAudio(type).then(() => {
+        playGlissando(notes, pedalPositions, type)
+      })
+      return
+    }
+
+    if (notes.length === 0) return
 
     try {
-      // Ensure audio context is running
-      if (Tone.context.state !== 'running') {
-        Tone.start()
-      }
+      // Convert notes to format expected by harpPlayer
+      const harpNotes = notes.map(noteData => {
+        let noteToPlay: string
 
-      const now = Tone.now()
-      const timePerNote = 0.03 // Faster glissando - 30ms between notes
-
-      notes.forEach((note, index) => {
-        let frequency: number
-        
         // Check if frequency is provided directly (lever harp mode)
-        if (note.frequency) {
-          frequency = note.frequency
+        if (noteData.frequency) {
+          // For lever harp, construct note name
+          noteToPlay = `${noteData.note}${noteData.octave}`
         } else if (pedalPositions) {
-          // Calculate frequency from pedal positions (pedal harp mode)
-          const result = applyPedalToNote(note.note, note.octave, pedalPositions)
-          frequency = result.frequency
+          // Calculate note from pedal positions (pedal harp mode)
+          const pedalPosition = pedalPositions[noteData.note as keyof PedalPositions]
+          let accidental = ''
+          if (pedalPosition === 'sharp') accidental = '#'
+          else if (pedalPosition === 'flat') accidental = 'b'
+          noteToPlay = `${noteData.note}${accidental}${noteData.octave}`
         } else {
-          // Fallback to A440 if no frequency info
-          frequency = 440
+          // Fallback to natural note
+          noteToPlay = `${noteData.note}${noteData.octave}`
         }
-        
-        const time = now + (index * timePerNote)
-        const velocity = 0.5 + Math.random() * 0.2
-        
-        synthRef.current!.triggerAttackRelease(frequency, '4n', time, velocity)
+
+        const velocity = 0.5 + Math.random() * 0.3
+        return { note: noteToPlay, velocity }
       })
+
+      // Play the glissando with appropriate speed
+      playHarpGlissando(type, harpNotes, 25) // 25ms between notes for smooth gliss
+
     } catch (error) {
       console.warn('Glissando playback error:', error)
     }
-  }
+  }, [isLoaded, currentHarpType, initializeAudio])
+
+  // Set the harp type (for switching between lever and pedal modes)
+  const setHarpType = useCallback(async (type: HarpType) => {
+    if (type !== currentHarpType) {
+      console.log(`Switching to ${type} harp`)
+      setCurrentHarpType(type)
+
+      // Initialize the new harp type if audio is already started
+      if (isAudioStarted) {
+        await initializeAudio(type)
+      }
+    }
+  }, [currentHarpType, isAudioStarted, initializeAudio])
+
+  // Stop all notes
+  const stopAllNotes = useCallback(() => {
+    stopHarpNotes()
+  }, [])
 
   return {
     playNote,
     playGlissando,
+    stopAllNotes,
     isLoaded,
     isAudioStarted,
-    initializeAudio
+    initializeAudio,
+    setHarpType,
+    currentHarpType
   }
 }
