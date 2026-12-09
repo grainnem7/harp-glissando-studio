@@ -24,39 +24,6 @@ const frequencies: { [key: string]: number } = {
 
 export type HarpRange = 'full' | 'upper' | 'middle' | 'lower' | 'compact'
 
-export const RANGES = {
-  full: {
-    startOctave: 1,
-    endOctave: 7,
-    startNote: 0,
-    endNote: 4
-  },
-  upper: {
-    startOctave: 4,
-    endOctave: 7,
-    startNote: 0,
-    endNote: 4
-  },
-  middle: {
-    startOctave: 2,
-    endOctave: 5,
-    startNote: 0,
-    endNote: 6
-  },
-  lower: {
-    startOctave: 1,
-    endOctave: 4,
-    startNote: 0,
-    endNote: 6
-  },
-  compact: {
-    startOctave: 3,
-    endOctave: 4,
-    startNote: 0,
-    endNote: 6
-  }
-}
-
 export function generateHarpStrings(range: HarpRange = 'full'): HarpString[] {
   const strings: HarpString[] = []
   
@@ -116,17 +83,6 @@ export function generateHarpStrings(range: HarpRange = 'full'): HarpString[] {
   return strings
 }
 
-export function getRangeDescription(range: HarpRange): string {
-  switch (range) {
-    case 'full': return 'Full Harp (47 strings)'
-    case 'upper': return 'Upper Range (C4-G7)'
-    case 'middle': return 'Middle Range (C2-B5)'
-    case 'lower': return 'Lower Range (C1-B4)'
-    case 'compact': return 'Compact (C3-B4)'
-    default: return 'Full Harp'
-  }
-}
-
 export function applyPedalToNote(note: string, octave: number, pedalPositions: PedalPositions): { note: string, frequency: number } {
   const pedalPosition = pedalPositions[note as keyof PedalPositions]
   if (!pedalPosition) return { note, frequency: frequencies[`${note}${octave}`] || 440 }
@@ -179,433 +135,56 @@ export function applyPedalToNote(note: string, octave: number, pedalPositions: P
   return { note: modifiedNote, frequency }
 }
 
-export function getScaleFromPedals(pedalPositions: PedalPositions): string[] {
-  const scale: string[] = []
-  
-  for (const note of noteOrder) {
-    const position = pedalPositions[note as keyof PedalPositions]
-    switch (position) {
-      case 'flat':
-        scale.push(`${note}♭`)
-        break
-      case 'sharp':
-        scale.push(`${note}♯`)
-        break
-      default:
-        scale.push(note)
-    }
-  }
-  
-  return scale
+// Lever Harp Functions
+
+export const LEVER_HARP_STRING_COUNT = 34
+
+/** Which letters are tuned flat with their levers down; the rest are tuned natural. */
+export type OpenTuning = Record<'C' | 'D' | 'E' | 'F' | 'G' | 'A' | 'B', 'flat' | 'natural'>
+
+const FLAT_FREQUENCY_KEY: Record<string, (octave: number) => string> = {
+  C: octave => `B${octave - 1}`,
+  D: octave => `C#${octave}`,
+  E: octave => `D#${octave}`,
+  F: octave => `E${octave}`,
+  G: octave => `F#${octave}`,
+  A: octave => `G#${octave}`,
+  B: octave => `A#${octave}`
 }
 
-// Lever Harp Functions
-export function generateLeverHarpStrings(): LeverHarpString[] {
-  // Exact 34-string lever harp configuration (C2 to A6)
-  // This is the fixed string layout - only accidentals change with levers/presets
-  const leverHarpLayout = [
-    // Octave 2 (strings 1-7)
-    { note: 'C', octave: 2 },
-    { note: 'D', octave: 2 },
-    { note: 'E', octave: 2 },
-    { note: 'F', octave: 2 },
-    { note: 'G', octave: 2 },
-    { note: 'A', octave: 2 },
-    { note: 'B', octave: 2 },
-    // Octave 3 (strings 8-14)
-    { note: 'C', octave: 3 },
-    { note: 'D', octave: 3 },
-    { note: 'E', octave: 3 },
-    { note: 'F', octave: 3 },
-    { note: 'G', octave: 3 },
-    { note: 'A', octave: 3 },
-    { note: 'B', octave: 3 },
-    // Octave 4 (strings 15-21) - Middle C is string 15
-    { note: 'C', octave: 4 },
-    { note: 'D', octave: 4 },
-    { note: 'E', octave: 4 },
-    { note: 'F', octave: 4 },
-    { note: 'G', octave: 4 },
-    { note: 'A', octave: 4 },
-    { note: 'B', octave: 4 },
-    // Octave 5 (strings 22-28)
-    { note: 'C', octave: 5 },
-    { note: 'D', octave: 5 },
-    { note: 'E', octave: 5 },
-    { note: 'F', octave: 5 },
-    { note: 'G', octave: 5 },
-    { note: 'A', octave: 5 },
-    { note: 'B', octave: 5 },
-    // Octave 6 (strings 29-34)
-    { note: 'C', octave: 6 },
-    { note: 'D', octave: 6 },
-    { note: 'E', octave: 6 },
-    { note: 'F', octave: 6 },
-    { note: 'G', octave: 6 },
-    { note: 'A', octave: 6 },
-  ]
-
-  const strings: LeverHarpString[] = []
-
-  leverHarpLayout.forEach((config, index) => {
-    const { note, octave } = config
-
-    // Default to E♭ major tuning (E, A, B are flat)
-    const isFlat = ['E', 'A', 'B'].includes(note)
+/**
+ * A 34-string lever harp, C2 to A6, tuned as given with every lever down.
+ * Each lever raises its one string by a semitone.
+ */
+export function generateLeverHarpStrings(open: OpenTuning): LeverHarpString[] {
+  return Array.from({ length: LEVER_HARP_STRING_COUNT }, (_, index) => {
+    const note = noteOrder[index % 7] as keyof OpenTuning
+    const octave = 2 + Math.floor(index / 7)
+    const isFlat = open[note] === 'flat'
     const baseNote = isFlat ? `${note}b` : note
-    const color = note === 'C' ? 'red' : note === 'F' ? 'navy' : 'neutral'
+    const frequencyKey = isFlat ? FLAT_FREQUENCY_KEY[note](octave) : `${note}${octave}`
 
-    // Calculate base frequency (with flat if needed)
-    let frequencyKey = `${note}${octave}`
-    if (isFlat) {
-      if (note === 'E') {
-        frequencyKey = `D#${octave}`
-      } else if (note === 'A') {
-        frequencyKey = `G#${octave}`
-      } else if (note === 'B') {
-        frequencyKey = `A#${octave}`
-      }
-    }
-
-    const baseFrequency = frequencies[frequencyKey] || 440
-
-    strings.push({
+    return {
       note: baseNote,
-      baseNote: baseNote,
+      baseNote,
       octave,
-      frequency: baseFrequency,
-      color,
+      frequency: frequencies[frequencyKey] || 440,
+      color: note === 'C' ? 'red' : note === 'F' ? 'navy' : 'neutral',
       position: index,
       leverEngaged: false,
       stringIndex: index
-    })
-  })
-
-  return strings
-}
-
-export function calculateLeverHarpPitch(string: LeverHarpString): { note: string, frequency: number } {
-  if (string.leverEngaged) {
-    // Raise by one semitone
-    const baseKey = string.baseNote.includes('b') 
-      ? string.baseNote.replace('b', '') 
-      : string.baseNote
-    
-    let raisedNote = string.baseNote
-    let frequencyKey = ''
-    
-    // Handle special cases when raising flats
-    if (string.baseNote.includes('b')) {
-      // E♭ -> E♮, A♭ -> A♮, B♭ -> B♮
-      raisedNote = baseKey
-      frequencyKey = `${baseKey}${string.octave}`
-    } else {
-      // Natural notes get raised to sharps
-      if (baseKey === 'B') {
-        raisedNote = 'C'
-        frequencyKey = `C${string.octave + 1}`
-      } else if (baseKey === 'E') {
-        raisedNote = 'F'
-        frequencyKey = `F${string.octave}`
-      } else {
-        raisedNote = `${baseKey}#`
-        frequencyKey = `${baseKey}#${string.octave}`
-      }
     }
-    
-    const frequency = frequencies[frequencyKey] || string.frequency * Math.pow(2, 1/12)
-    return { note: raisedNote, frequency }
-  }
-  
-  return { note: string.baseNote, frequency: string.frequency }
+  })
 }
 
-// All possible major and minor scales for lever harp
-export const leverHarpScales = [
-  // Major scales (possible with lever harp)
-  {
-    name: 'E♭ Major',
-    description: 'Standard tuning (no levers)',
-    leverPattern: new Array(34).fill(false),
-    type: 'major'
-  },
-  {
-    name: 'B♭ Major',
-    description: 'Raise A levers',
-    leverPattern: (() => {
-      const pattern = new Array(34).fill(false)
-      // Raise A strings (A♭ to A♮)
-      for (let i = 0; i < 34; i++) {
-        const noteIndex = i % 7
-        const note = noteOrder[noteIndex]
-        if (note === 'A') pattern[i] = true
-      }
-      return pattern
-    })(),
-    type: 'major'
-  },
-  {
-    name: 'F Major',
-    description: 'Raise A and E levers',
-    leverPattern: (() => {
-      const pattern = new Array(34).fill(false)
-      // Raise A and E strings
-      for (let i = 0; i < 34; i++) {
-        const noteIndex = i % 7
-        const note = noteOrder[noteIndex]
-        if (['A', 'E'].includes(note)) pattern[i] = true
-      }
-      return pattern
-    })(),
-    type: 'major'
-  },
-  {
-    name: 'C Major',
-    description: 'Raise A, B, and E levers',
-    leverPattern: (() => {
-      const pattern = new Array(34).fill(false)
-      // Raise A, B, and E strings
-      for (let i = 0; i < 34; i++) {
-        const noteIndex = i % 7
-        const note = noteOrder[noteIndex]
-        if (['A', 'B', 'E'].includes(note)) pattern[i] = true
-      }
-      return pattern
-    })(),
-    type: 'major'
-  },
-  {
-    name: 'G Major',
-    description: 'Raise A, B, E, and F levers',
-    leverPattern: (() => {
-      const pattern = new Array(34).fill(false)
-      // Raise A, B, E, and F strings
-      for (let i = 0; i < 34; i++) {
-        const noteIndex = i % 7
-        const note = noteOrder[noteIndex]
-        if (['A', 'B', 'E', 'F'].includes(note)) pattern[i] = true
-      }
-      return pattern
-    })(),
-    type: 'major'
-  },
-  {
-    name: 'D Major',
-    description: 'Raise A, B, C, E, and F levers',
-    leverPattern: (() => {
-      const pattern = new Array(34).fill(false)
-      // Raise A, B, C, E, and F strings
-      for (let i = 0; i < 34; i++) {
-        const noteIndex = i % 7
-        const note = noteOrder[noteIndex]
-        if (['A', 'B', 'C', 'E', 'F'].includes(note)) pattern[i] = true
-      }
-      return pattern
-    })(),
-    type: 'major'
-  },
-  {
-    name: 'A Major',
-    description: 'Raise A, B, C, D, E, and F levers',
-    leverPattern: (() => {
-      const pattern = new Array(34).fill(false)
-      // Raise A, B, C, D, E, and F strings
-      for (let i = 0; i < 34; i++) {
-        const noteIndex = i % 7
-        const note = noteOrder[noteIndex]
-        if (['A', 'B', 'C', 'D', 'E', 'F'].includes(note)) pattern[i] = true
-      }
-      return pattern
-    })(),
-    type: 'major'
-  },
-  {
-    name: 'E Major',
-    description: 'Raise all levers',
-    leverPattern: (() => {
-      const pattern = new Array(34).fill(false)
-      // Raise all strings
-      for (let i = 0; i < 34; i++) {
-        pattern[i] = true
-      }
-      return pattern
-    })(),
-    type: 'major'
-  },
-  
-  // Minor scales (possible with lever harp)
-  {
-    name: 'C Minor',
-    description: 'No levers needed',
-    leverPattern: new Array(34).fill(false),
-    type: 'minor'
-  },
-  {
-    name: 'G Minor',
-    description: 'Raise A lever',
-    leverPattern: (() => {
-      const pattern = new Array(34).fill(false)
-      // Raise A strings
-      for (let i = 0; i < 34; i++) {
-        const noteIndex = i % 7
-        const note = noteOrder[noteIndex]
-        if (note === 'A') pattern[i] = true
-      }
-      return pattern
-    })(),
-    type: 'minor'
-  },
-  {
-    name: 'D Minor',
-    description: 'Raise A and E levers',
-    leverPattern: (() => {
-      const pattern = new Array(34).fill(false)
-      // Raise A and E strings
-      for (let i = 0; i < 34; i++) {
-        const noteIndex = i % 7
-        const note = noteOrder[noteIndex]
-        if (['A', 'E'].includes(note)) pattern[i] = true
-      }
-      return pattern
-    })(),
-    type: 'minor'
-  },
-  {
-    name: 'A Minor',
-    description: 'Raise A, B, and E levers',
-    leverPattern: (() => {
-      const pattern = new Array(34).fill(false)
-      // Raise A, B, and E strings
-      for (let i = 0; i < 34; i++) {
-        const noteIndex = i % 7
-        const note = noteOrder[noteIndex]
-        if (['A', 'B', 'E'].includes(note)) pattern[i] = true
-      }
-      return pattern
-    })(),
-    type: 'minor'
-  },
-  {
-    name: 'E Minor',
-    description: 'Raise A, B, E, and F levers',
-    leverPattern: (() => {
-      const pattern = new Array(34).fill(false)
-      // Raise A, B, E, and F strings
-      for (let i = 0; i < 34; i++) {
-        const noteIndex = i % 7
-        const note = noteOrder[noteIndex]
-        if (['A', 'B', 'E', 'F'].includes(note)) pattern[i] = true
-      }
-      return pattern
-    })(),
-    type: 'minor'
-  },
-  {
-    name: 'B Minor',
-    description: 'Raise A, B, C, E, and F levers',
-    leverPattern: (() => {
-      const pattern = new Array(34).fill(false)
-      // Raise A, B, C, E, and F strings
-      for (let i = 0; i < 34; i++) {
-        const noteIndex = i % 7
-        const note = noteOrder[noteIndex]
-        if (['A', 'B', 'C', 'E', 'F'].includes(note)) pattern[i] = true
-      }
-      return pattern
-    })(),
-    type: 'minor'
-  },
-  {
-    name: 'F♯ Minor',
-    description: 'Raise A, B, C, D, E, and F levers',
-    leverPattern: (() => {
-      const pattern = new Array(34).fill(false)
-      // Raise A, B, C, D, E, and F strings
-      for (let i = 0; i < 34; i++) {
-        const noteIndex = i % 7
-        const note = noteOrder[noteIndex]
-        if (['A', 'B', 'C', 'D', 'E', 'F'].includes(note)) pattern[i] = true
-      }
-      return pattern
-    })(),
-    type: 'minor'
+/**
+ * The note a lever harp string sounds. The name keeps the string's own letter
+ * (a raised B is B♯, not C), so `${note}${octave}` always names the right pitch.
+ */
+export function calculateLeverHarpPitch(string: LeverHarpString): { note: string, frequency: number } {
+  if (!string.leverEngaged) {
+    return { note: string.baseNote, frequency: string.frequency }
   }
-]
-
-// Original presets for backward compatibility
-export const leverHarpPresets = [
-  {
-    name: 'E♭ Major',
-    description: 'Standard lever harp tuning',
-    leverPattern: new Array(34).fill(false) // All levers down
-  },
-  {
-    name: 'C Major',
-    description: 'All naturals',
-    leverPattern: (() => {
-      const pattern = new Array(34).fill(false)
-      // Engage levers for E, A, and B strings to make them natural
-      for (let i = 0; i < 34; i++) {
-        const noteIndex = i % 7
-        const note = noteOrder[noteIndex]
-        if (['E', 'A', 'B'].includes(note)) {
-          pattern[i] = true
-        }
-      }
-      return pattern
-    })()
-  },
-  {
-    name: 'G Major',
-    description: 'One sharp (F#)',
-    leverPattern: (() => {
-      const pattern = new Array(34).fill(false)
-      // Engage levers for E, A, B (to natural) and F (to sharp)
-      for (let i = 0; i < 34; i++) {
-        const noteIndex = i % 7
-        const note = noteOrder[noteIndex]
-        if (['E', 'A', 'B', 'F'].includes(note)) {
-          pattern[i] = true
-        }
-      }
-      return pattern
-    })()
-  },
-  {
-    name: 'D Major',
-    description: 'Two sharps (F#, C#)',
-    leverPattern: (() => {
-      const pattern = new Array(34).fill(false)
-      // Engage levers for E, A, B (to natural) and F, C (to sharp)
-      for (let i = 0; i < 34; i++) {
-        const noteIndex = i % 7
-        const note = noteOrder[noteIndex]
-        if (['E', 'A', 'B', 'F', 'C'].includes(note)) {
-          pattern[i] = true
-        }
-      }
-      return pattern
-    })()
-  },
-  {
-    name: 'A♭ Major',
-    description: 'Four flats',
-    leverPattern: new Array(34).fill(false) // E♭, A♭, B♭ already flat, D♭ not possible
-  },
-  {
-    name: 'C Pentatonic',
-    description: 'C D E G A',
-    leverPattern: (() => {
-      const pattern = new Array(34).fill(false)
-      // Engage E, A, B to natural
-      for (let i = 0; i < 34; i++) {
-        const noteIndex = i % 7
-        const note = noteOrder[noteIndex]
-        if (['E', 'A', 'B'].includes(note)) {
-          pattern[i] = true
-        }
-      }
-      return pattern
-    })()
-  }
-]
+  const note = string.baseNote.endsWith('b') ? string.baseNote.slice(0, -1) : `${string.baseNote}#`
+  return { note, frequency: string.frequency * Math.pow(2, 1 / 12) }
+}

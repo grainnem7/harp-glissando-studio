@@ -1,0 +1,7 @@
+accidentals-400.woff2 and accidentals-700.woff2 hold three signs only: flat, natural and sharp
+(U+266D to U+266F). They were drawn for Harp Lab and are built by scripts/makeAccidentals.py;
+they are part of this project and carry its licence.
+
+They exist because the accidentals in text fonts and in music fonts have hairline strokes,
+which at the size of a string label are under half a pixel wide and show on screen as faint,
+coloured lines. These are drawn so that every stroke is at least a pixel at 13px.
