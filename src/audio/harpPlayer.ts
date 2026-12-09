@@ -1,490 +1,299 @@
 import * as Tone from 'tone'
+import sampleManifest from './sampleManifest.json'
 
 export type HarpType = 'celtic' | 'concert'
 
-// Store sampler instances
-let celticHarp: Tone.Sampler | null = null
-let concertHarp: Tone.Sampler | null = null
+/** Each harp is recorded at two dynamics: a gentle pluck and a firm one. */
+type Layer = 'soft' | 'loud'
+
+interface SampleSet {
+  /** MIDI note numbers of the recorded notes, ascending. */
+  midis: number[]
+  buffers: Map<number, AudioBuffer>
+}
+
+interface Voice {
+  source: Tone.ToneBufferSource
+  startedAt: number
+}
+
+export interface PlayOptions {
+  /** 0–1. Below LOUD_LAYER_FROM the gentle recording is used, above it the firm one. */
+  velocity?: number
+  /**
+   * Identifies the physical string (e.g. "C4" for the C string, whatever its
+   * pedal). Plucking a string again stops its previous sound, while two
+   * different strings tuned to the same pitch ring together, as on a real harp.
+   */
+  stringId?: string
+}
+
+const LAYERS: Layer[] = ['loud', 'soft']
+const LOUD_LAYER_FROM = 0.65
+const MIN_NOTE_INTERVAL = 20 // ms between retriggers of the same string
+const MAX_VOICES = 64
+const DAMP_TIME = 0.08 // seconds: how quickly a re-plucked or damped string stops
+
+const sampleSets: Record<HarpType, Partial<Record<Layer, SampleSet>>> = { celtic: {}, concert: {} }
+const loadPromises: Partial<Record<HarpType, Promise<boolean>>> = {}
+
+let master: Tone.Gain | null = null
 let reverb: Tone.Reverb | null = null
-let limiter: Tone.Limiter | null = null
 let compressor: Tone.Compressor | null = null
+let limiter: Tone.Limiter | null = null
+let meter: Tone.Meter | null = null
+let fallbackSynth: Tone.PolySynth | null = null
 
-// Track initialization status
-let celticInitialized = false
-let concertInitialized = false
-let audioContextStarted = false
-
-// Performance optimization
-const activeNotes = new Set<string>()
+const voices = new Map<string, Voice>()
 const lastNoteTime = new Map<string, number>()
-const MIN_NOTE_INTERVAL = 20 // Minimum ms between same note retriggers
 
-// Define sample mappings for each harp type
-// These are the key samples we'll use (Tone.Sampler will interpolate between them)
-const CELTIC_SAMPLES = {
-  // Celtic harp typically has a smaller range (C2 to G6)
-  'C2': 'C2.wav',
-  'E2': 'E2.wav',
-  'G2': 'G2.wav',
-  'C3': 'C3.wav',
-  'E3': 'E3.wav',
-  'G3': 'G3.wav',
-  'C4': 'C4.wav',
-  'E4': 'E4.wav',
-  'G4': 'G4.wav',
-  'C5': 'C5.wav',
-  'E5': 'E5.wav',
-  'G5': 'G5.wav',
-  'C6': 'C6.wav',
-}
-
-const CONCERT_SAMPLES = {
-  // Concert harp has extended range (C1 to G7)
-  'C1': 'C1.wav',
-  'F1': 'F1.wav',
-  'C2': 'C2.wav',
-  'F2': 'F2.wav',
-  'A2': 'A2.wav',
-  'C3': 'C3.wav',
-  'E3': 'E3.wav',
-  'G3': 'G3.wav',
-  'C4': 'C4.wav',
-  'E4': 'E4.wav',
-  'G4': 'G4.wav',
-  'C5': 'C5.wav',
-  'E5': 'E5.wav',
-  'G5': 'G5.wav',
-  'C6': 'C6.wav',
-  'E6': 'E6.wav',
-  'C7': 'C7.wav',
-}
-
-/**
- * Initialize the audio context and effects chain
- */
-async function initializeAudioContext() {
-  if (audioContextStarted) return
-
-  try {
-    // Start with optimized settings
-    await Tone.start()
-    audioContextStarted = true
-
-    // Set lookahead for stability (latencyHint must be set before context creation)
-    Tone.context.lookAhead = 0.1  // Increased lookahead for stability
-
-    // Create limiter to prevent clipping
+/** Build the shared output chain once: voices -> master -> reverb -> compressor -> limiter -> out. */
+function getOutput(): Tone.Gain {
+  if (!master) {
     limiter = new Tone.Limiter(-1).toDestination()
-
-    // Add compressor to handle dynamic range during fast passages
+    // Gentle: only tames the build-up of many ringing strings
     compressor = new Tone.Compressor({
-      threshold: -12,
-      ratio: 4,
-      attack: 0.003,
-      release: 0.25
+      threshold: -16,
+      ratio: 3,
+      attack: 0.01,
+      release: 0.3
     }).connect(limiter)
-
-    // Create hall reverb with reduced settings for clarity
+    // The recordings already carry some room sound, so only a little is added
     reverb = new Tone.Reverb({
-      decay: 3,        // Reduced for clarity during fast passages
-      wet: 0.2,        // Less reverb to prevent muddiness
-      preDelay: 0.01   // Small pre-delay
+      decay: 2.5,
+      wet: 0.14,
+      preDelay: 0.01
     }).connect(compressor)
+    master = new Tone.Gain(0.6).connect(reverb)
 
-    // Generate reverb impulse response
-    await reverb.ready
-
-    console.log('Audio context initialized with optimized settings')
-  } catch (error) {
-    console.error('Failed to initialize audio context:', error)
-    throw error
-  }
-}
-
-/**
- * Initialize a specific harp type
- */
-export async function initHarp(type: HarpType): Promise<void> {
-  // Ensure audio context is started
-  await initializeAudioContext()
-
-  if (type === 'celtic') {
-    if (celticInitialized && celticHarp) {
-      console.log('Celtic harp already initialized')
-      return
-    }
-
-    try {
-      console.log('Initializing Celtic harp sampler...')
-
-      // Create sampler for Celtic harp with optimized settings
-      celticHarp = new Tone.Sampler({
-        urls: CELTIC_SAMPLES,
-        release: 1,  // Shorter release to prevent overlap
-        attack: 0.002,  // Faster attack
-        baseUrl: '/audio/harp/celtic/',
-        volume: -6,  // Reduce volume to prevent clipping
-        onload: () => {
-          console.log('Celtic harp samples loaded successfully')
-          celticInitialized = true
-        },
-        onerror: (error) => {
-          console.warn('Some Celtic harp samples could not be loaded:', error)
-          // Continue anyway - Tone.Sampler can interpolate missing samples
-          celticInitialized = true
-        }
-      })
-
-      if (reverb) {
-        celticHarp.connect(reverb)
+    if (import.meta.env.DEV) {
+      // Lets automated checks confirm that sound is actually being produced
+      meter = new Tone.Meter()
+      limiter.connect(meter)
+      ;(window as unknown as { __harpLabOutputLevel?: () => number }).__harpLabOutputLevel = () => {
+        const level = meter?.getValue()
+        return typeof level === 'number' ? level : -Infinity
       }
-
-      // Wait for samples to load with timeout
-      await new Promise<void>((resolve, reject) => {
-        const checkLoaded = () => {
-          if (celticInitialized) {
-            resolve()
-          } else {
-            setTimeout(checkLoaded, 100)
-          }
-        }
-
-        // Start checking
-        checkLoaded()
-
-        // Timeout after 5 seconds
-        setTimeout(() => {
-          if (!celticInitialized) {
-            console.warn('Celtic harp loading timeout - proceeding anyway')
-            celticInitialized = true
-            resolve()
-          }
-        }, 5000)
-      })
-
-    } catch (error) {
-      console.error('Failed to initialize Celtic harp:', error)
-      // Create a fallback synth if samples fail
-      celticHarp = createFallbackSynth()
-      celticInitialized = true
-    }
-  } else if (type === 'concert') {
-    if (concertInitialized && concertHarp) {
-      console.log('Concert harp already initialized')
-      return
-    }
-
-    try {
-      console.log('Initializing Concert harp sampler...')
-
-      // Create sampler for Concert harp with optimized settings
-      concertHarp = new Tone.Sampler({
-        urls: CONCERT_SAMPLES,
-        release: 1.5,  // Reduced release to prevent overlap
-        attack: 0.002,  // Fast attack
-        baseUrl: '/audio/harp/concert/',
-        volume: -6,  // Reduce volume to prevent clipping
-        onload: () => {
-          console.log('Concert harp samples loaded successfully')
-          concertInitialized = true
-        },
-        onerror: (error) => {
-          console.warn('Some Concert harp samples could not be loaded:', error)
-          // Continue anyway - Tone.Sampler can interpolate missing samples
-          concertInitialized = true
-        }
-      })
-
-      if (reverb) {
-        concertHarp.connect(reverb)
-      }
-
-      // Wait for samples to load with timeout
-      await new Promise<void>((resolve, reject) => {
-        const checkLoaded = () => {
-          if (concertInitialized) {
-            resolve()
-          } else {
-            setTimeout(checkLoaded, 100)
-          }
-        }
-
-        // Start checking
-        checkLoaded()
-
-        // Timeout after 5 seconds
-        setTimeout(() => {
-          if (!concertInitialized) {
-            console.warn('Concert harp loading timeout - proceeding anyway')
-            concertInitialized = true
-            resolve()
-          }
-        }, 5000)
-      })
-
-    } catch (error) {
-      console.error('Failed to initialize Concert harp:', error)
-      // Create a fallback synth if samples fail
-      concertHarp = createFallbackSynth()
-      concertInitialized = true
     }
   }
+  return master
 }
 
-/**
- * Create a fallback synthesizer if samples can't be loaded
- */
-function createFallbackSynth(): Tone.PolySynth {
-  console.log('Creating fallback synth')
-  const synth = new Tone.PolySynth(Tone.Synth, {
-    oscillator: {
-      type: 'triangle',
-      partialCount: 8
-    },
-    envelope: {
-      attack: 0.003,
-      decay: 1.2,
-      sustain: 0.08,
-      release: 2.5
-    },
-    volume: -4
-  })
-
-  if (reverb) {
-    synth.connect(reverb)
+function getFallbackSynth(): Tone.PolySynth {
+  if (!fallbackSynth) {
+    fallbackSynth = new Tone.PolySynth(Tone.Synth, {
+      oscillator: { type: 'triangle8' },
+      envelope: {
+        attack: 0.003,
+        decay: 1.2,
+        sustain: 0.08,
+        release: 2.5
+      },
+      volume: -10
+    })
+    fallbackSynth.connect(getOutput())
   }
-
-  return synth
+  return fallbackSynth
 }
 
-/**
- * Normalize note names (handle enharmonic equivalents)
- */
-function normalizeNote(note: string): string {
-  // Handle various formats
-  let normalized = note
+/** Convert display accidentals to the ASCII form Tone.js understands. */
+export function normalizeNote(note: string): string {
+  return note
     .replace(/♯/g, '#')
     .replace(/♭/g, 'b')
     .replace(/\s/g, '')
+}
 
-  // Convert flats to sharps for consistency
-  const flatToSharp: { [key: string]: string } = {
-    'Db': 'C#',
-    'Eb': 'D#',
-    'Gb': 'F#',
-    'Ab': 'G#',
-    'Bb': 'A#',
-  }
+const noteToMidi = (note: string): number => Tone.Frequency(normalizeNote(note)).toMidi()
 
-  // Extract note and octave
-  const noteMatch = normalized.match(/^([A-G][b#]?)(\d+)$/)
-  if (noteMatch) {
-    const [_, noteName, octave] = noteMatch
-    const sharpNote = flatToSharp[noteName] || noteName
-    return `${sharpNote}${octave}`
-  }
-
-  return normalized
+/** Sample URLs must respect the deploy base path (e.g. GitHub Pages sub-folder). */
+function sampleUrl(type: HarpType, layer: Layer, note: string): string {
+  return `${import.meta.env.BASE_URL}audio/harp/${type}/${layer}/${note.replace('#', 's')}.mp3`
 }
 
 /**
- * Play a harp note using the appropriate sampler
+ * MP3 decoders may leave a few milliseconds of silence at the start. Remove it
+ * so a note sounds the instant a string is touched.
  */
-export function playHarpNote(
-  type: HarpType,
-  note: string | number,
-  duration: number = 2,
-  velocity: number = 0.7
-): void {
-  // Ensure audio is started
-  if (!audioContextStarted) {
-    console.warn('Audio context not started. Call initHarp() first.')
-    return
+function trimLeadingSilence(buffer: AudioBuffer): AudioBuffer {
+  const searchLength = Math.min(buffer.length, Math.round(buffer.sampleRate * 0.25))
+  let peak = 0
+  const channels: Float32Array[] = []
+  for (let c = 0; c < buffer.numberOfChannels; c++) {
+    const data = buffer.getChannelData(c)
+    channels.push(data)
+    for (let i = 0; i < searchLength; i++) peak = Math.max(peak, Math.abs(data[i]))
+  }
+  if (peak === 0) return buffer
+
+  const threshold = peak * 0.02
+  let onset = 0
+  search: for (let i = 0; i < searchLength; i++) {
+    for (const data of channels) {
+      if (Math.abs(data[i]) > threshold) {
+        onset = i
+        break search
+      }
+    }
   }
 
-  // Get the appropriate sampler
-  const sampler = type === 'celtic' ? celticHarp : concertHarp
+  const start = Math.max(0, onset - Math.round(buffer.sampleRate * 0.001))
+  if (start < 16) return buffer
 
-  if (!sampler) {
-    console.warn(`${type} harp not initialized. Call initHarp("${type}") first.`)
-    return
+  const trimmed = Tone.getContext().createBuffer(buffer.numberOfChannels, buffer.length - start, buffer.sampleRate)
+  channels.forEach((data, c) => trimmed.getChannelData(c).set(data.subarray(start)))
+  return trimmed
+}
+
+async function loadLayer(type: HarpType, layer: Layer): Promise<void> {
+  const notes: string[] = sampleManifest[type][layer]
+  const entries = await Promise.all(notes.map(async note => {
+    const response = await fetch(sampleUrl(type, layer, note))
+    if (!response.ok) throw new Error(`${response.status} loading ${type}/${layer}/${note}`)
+    const decoded = await Tone.getContext().decodeAudioData(await response.arrayBuffer())
+    return [noteToMidi(note), trimLeadingSilence(decoded)] as const
+  }))
+
+  const buffers = new Map(entries)
+  sampleSets[type][layer] = { midis: [...buffers.keys()].sort((a, b) => a - b), buffers }
+}
+
+/**
+ * Load the samples for a harp. Safe to call before any user gesture and safe
+ * to call repeatedly. Resolves to true once the harp can be played with real
+ * samples, or false if they could not be loaded (a synthesized fallback is
+ * used instead). The second dynamic layer keeps loading in the background.
+ */
+export function loadHarp(type: HarpType): Promise<boolean> {
+  const existing = loadPromises[type]
+  if (existing) return existing
+
+  getOutput()
+  const [first, second] = LAYERS
+  const promise = loadLayer(type, first)
+    .then(() => {
+      loadLayer(type, second).catch(error => {
+        console.warn(`Could not load the ${second} ${type} harp samples; using the ${first} ones only.`, error)
+      })
+      return true
+    })
+    .catch(error => {
+      console.warn(`Could not load ${type} harp samples; using synthesized sound instead.`, error)
+      // Allow a later retry (e.g. after a network blip)
+      delete loadPromises[type]
+      return false
+    })
+
+  loadPromises[type] = promise
+  return promise
+}
+
+export function isHarpLoaded(type: HarpType): boolean {
+  return LAYERS.some(layer => sampleSets[type][layer])
+}
+
+export function isAudioRunning(): boolean {
+  return Tone.getContext().state === 'running'
+}
+
+/**
+ * Resume the audio context. Browsers only allow this from a user gesture
+ * (tap, click, key press), so call it from one.
+ */
+export async function startAudio(): Promise<boolean> {
+  if (!isAudioRunning()) {
+    await Tone.start()
   }
+  return isAudioRunning()
+}
+
+/** The recorded note closest to the wanted pitch. */
+function nearestSample(set: SampleSet, midi: number): number {
+  let best = set.midis[0]
+  for (const candidate of set.midis) {
+    if (Math.abs(candidate - midi) < Math.abs(best - midi)) best = candidate
+  }
+  return best
+}
+
+function stopVoice(stringId: string, time: number) {
+  const voice = voices.get(stringId)
+  if (!voice) return
+  voices.delete(stringId)
+  try {
+    voice.source.stop(time)
+  } catch {
+    /* already stopped */
+  }
+}
+
+/**
+ * Pluck a string, e.g. playHarpNote('concert', 'Eb4'). The note rings until it
+ * dies away, the same string is plucked again, or everything is damped.
+ */
+export function playHarpNote(type: HarpType, note: string, options: PlayOptions = {}): void {
+  if (!isAudioRunning()) return
+
+  const velocity = Math.max(0.05, Math.min(1, options.velocity ?? 0.8))
+  const noteName = normalizeNote(note)
+  const stringId = `${type}-${options.stringId ?? noteName}`
+
+  // Throttle rapid retriggers of the same string to prevent crackling
+  const nowMs = performance.now()
+  if (nowMs - (lastNoteTime.get(stringId) ?? -Infinity) < MIN_NOTE_INTERVAL) return
+  lastNoteTime.set(stringId, nowMs)
 
   try {
-    let noteToPlay: string | number = note
+    const preferred: Layer = velocity >= LOUD_LAYER_FROM ? 'loud' : 'soft'
+    const set = sampleSets[type][preferred] ?? sampleSets[type][preferred === 'loud' ? 'soft' : 'loud']
 
-    // If note is a string, normalize it
-    if (typeof note === 'string') {
-      noteToPlay = normalizeNote(note)
+    if (!set) {
+      getFallbackSynth().triggerAttackRelease(noteName, 2, Tone.immediate(), velocity)
+      return
     }
 
-    // Check if we're triggering the same note too quickly
-    const noteKey = `${type}-${noteToPlay}`
-    const now = Date.now()
-    const lastTime = lastNoteTime.get(noteKey) || 0
+    const midi = noteToMidi(noteName)
+    const sampleMidi = nearestSample(set, midi)
+    // Sound at once: an instrument must answer the finger, not a scheduler's look-ahead
+    const now = Tone.immediate()
 
-    // Throttle rapid retriggers of the same note
-    if (now - lastTime < MIN_NOTE_INTERVAL) {
-      return  // Skip this note to prevent crackling
+    // A string can only sound one note: re-plucking it stops the previous one
+    stopVoice(stringId, now)
+
+    // Never let ringing strings pile up without limit
+    if (voices.size >= MAX_VOICES) {
+      let oldest: string | null = null
+      for (const [id, voice] of voices) {
+        if (oldest === null || voice.startedAt < voices.get(oldest)!.startedAt) oldest = id
+      }
+      if (oldest !== null) stopVoice(oldest, now)
     }
 
-    // Stop previous instance if note is already playing
-    if (activeNotes.has(noteKey)) {
-      sampler.triggerRelease(noteToPlay)
-      activeNotes.delete(noteKey)
+    const source = new Tone.ToneBufferSource({
+      url: set.buffers.get(sampleMidi),
+      playbackRate: Math.pow(2, (midi - sampleMidi) / 12),
+      fadeOut: DAMP_TIME,
+      curve: 'exponential'
+    }).connect(getOutput())
+
+    const voice: Voice = { source, startedAt: now }
+    source.onended = () => {
+      if (voices.get(stringId) === voice) voices.delete(stringId)
+      source.dispose()
     }
 
-    // Adjust velocity based on how many notes are currently playing
-    const activeCount = activeNotes.size
-    const adjustedVelocity = velocity * Math.max(0.4, 1 - (activeCount * 0.05))
-
-    // Use shorter duration for fast passages
-    const adjustedDuration = activeCount > 5 ? duration * 0.5 : duration
-
-    // Trigger the note
-    if ('triggerAttackRelease' in sampler) {
-      sampler.triggerAttackRelease(noteToPlay, adjustedDuration, Tone.now(), adjustedVelocity)
-
-      // Track active notes
-      activeNotes.add(noteKey)
-      lastNoteTime.set(noteKey, now)
-
-      // Clean up after note ends
-      setTimeout(() => {
-        activeNotes.delete(noteKey)
-      }, adjustedDuration * 1000)
-    } else {
-      console.warn('Invalid sampler object')
-    }
+    // Each layer is levelled to the same peak, so velocity alone sets the loudness
+    const gain = 0.25 + 0.75 * velocity * velocity
+    source.start(now, 0, undefined, gain)
+    voices.set(stringId, voice)
   } catch (error) {
     console.error('Error playing harp note:', error)
   }
 }
 
-/**
- * Play a glissando (series of notes in quick succession)
- */
-export function playHarpGlissando(
-  type: HarpType,
-  notes: Array<{ note: string | number, velocity?: number }>,
-  speed: number = 25
-): void {
-  if (!audioContextStarted) {
-    console.warn('Audio context not started. Call initHarp() first.')
-    return
-  }
-
-  const sampler = type === 'celtic' ? celticHarp : concertHarp
-
-  if (!sampler) {
-    console.warn(`${type} harp not initialized. Call initHarp("${type}") first.`)
-    return
-  }
-
-  // Clear any existing active notes to prevent overlap
-  if (activeNotes.size > 0) {
-    sampler.releaseAll()
-    activeNotes.clear()
-  }
-
-  const startTime = Tone.now()
-  const noteCount = notes.length
-
-  notes.forEach((noteData, index) => {
-    const when = startTime + (index * speed / 1000)
-
-    // Graduated velocity for musical effect
-    const position = index / noteCount
-    let velocity: number
-    if (position < 0.2 || position > 0.8) {
-      velocity = 0.3 + Math.random() * 0.1  // Softer at start/end
-    } else {
-      velocity = 0.4 + Math.random() * 0.15  // Slightly louder in middle
-    }
-
-    let noteToPlay: string | number = noteData.note
-    if (typeof noteData.note === 'string') {
-      noteToPlay = normalizeNote(noteData.note)
-    }
-
-    // Schedule the note with very short duration for clean glissando
-    if ('triggerAttackRelease' in sampler) {
-      sampler.triggerAttackRelease(noteToPlay, '16n', when, velocity)
-    }
-  })
-}
-
-/**
- * Stop all currently playing notes
- */
+/** Damp every ringing string (what a harpist does with flat hands on the strings). */
 export function stopAllNotes(): void {
-  if (celticHarp && 'releaseAll' in celticHarp) {
-    celticHarp.releaseAll()
-  }
-  if (concertHarp && 'releaseAll' in concertHarp) {
-    concertHarp.releaseAll()
-  }
-}
-
-/**
- * Set reverb parameters
- */
-export function setReverbSettings(decay?: number, wet?: number): void {
-  if (!reverb) return
-
-  if (decay !== undefined) {
-    reverb.decay = Math.max(0.1, Math.min(10, decay))
-  }
-  if (wet !== undefined) {
-    reverb.wet.value = Math.max(0, Math.min(1, wet))
-  }
-}
-
-/**
- * Cleanup and dispose of resources
- */
-export function dispose(): void {
-  stopAllNotes()
-
-  if (celticHarp) {
-    celticHarp.dispose()
-    celticHarp = null
-  }
-  if (concertHarp) {
-    concertHarp.dispose()
-    concertHarp = null
-  }
-  if (reverb) {
-    reverb.dispose()
-    reverb = null
-  }
-  if (compressor) {
-    compressor.dispose()
-    compressor = null
-  }
-  if (limiter) {
-    limiter.dispose()
-    limiter = null
-  }
-
-  activeNotes.clear()
-  lastNoteTime.clear()
-  celticInitialized = false
-  concertInitialized = false
-  audioContextStarted = false
-}
-
-/**
- * Get current initialization status
- */
-export function getStatus(): {
-  celtic: boolean
-  concert: boolean
-  audioStarted: boolean
-} {
-  return {
-    celtic: celticInitialized,
-    concert: concertInitialized,
-    audioStarted: audioContextStarted
-  }
+  const now = Tone.immediate()
+  Array.from(voices.keys()).forEach(stringId => stopVoice(stringId, now))
+  fallbackSynth?.releaseAll()
 }
