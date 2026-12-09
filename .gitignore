@@ -25,3 +25,6 @@ dist-ssr
 
 # gh-pages
 .gh-pages
+# Build tooling leftovers
+vite.config.ts.timestamp-*
+coverage
