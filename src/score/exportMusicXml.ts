@@ -41,7 +41,11 @@ export interface MarkingOptions {
   placement: 'above' | 'below' | 'between'
   /** Respell notes onto the strings that play them. */
   respell: boolean
-  /** Mark each pedal change. */
+  /**
+   * Mark each pedal change, or each lever change. Without them the part carries the opening setting (and, for
+   * pedals, the settings at rehearsal marks and glissandi) and the respelled notes only: for a harpist who
+   * prefers to work out the changes, with what is suggested given on a separate sheet (see sheet.ts).
+   */
   changes: boolean
   /** Repeat the full setting at every rehearsal mark. */
   atRehearsalMarks: boolean
@@ -634,10 +638,12 @@ export function markedLeverPart(
   // How the harp is tuned and set is said once, over the first bar, as a harpist expects to find it
   const heading = first ? writeWords(first.at, opening, true) : null
   if (first && heading) record({ els: [heading.el], kind: 'heading', text: opening, at: heading.at, levers: [...first.levers], flipped: [] })
-  writeChanges(markings, (at, made) => ({
-    levers: leversAt(at),
-    flipped: [...new Set(made.map(change => change.string!))].sort((a, b) => a - b)
-  }))
+  if (options.changes) {
+    writeChanges(markings, (at, made) => ({
+      levers: leversAt(at),
+      flipped: [...new Set(made.map(change => change.string!))].sort((a, b) => a - b)
+    }))
+  }
 
   // A note that goes on a different string each time through a repeat cannot be respelled:
   // which string to take each time is written over the note itself, on its own staff

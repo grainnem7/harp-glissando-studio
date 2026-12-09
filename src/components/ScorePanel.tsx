@@ -2,8 +2,9 @@ import { DragEvent, Fragment, ReactNode, useCallback, useEffect, useMemo, useRef
 import './panels.css'
 import PedalGlyph from './PedalGlyph'
 import { HarpMode } from '../types'
-import { Foot, LETTERS, Setting, noteName, settingToText } from '../theory/harp'
-import { Issue, PEDAL_PACES, PlannedChange, Severity, analysePart } from '../score/analyse'
+import { Foot, LETTERS, Setting, noteName, optionsFor, settingToText } from '../theory/harp'
+import { Issue, PEDAL_PACES, Pin, PlannedChange, Severity, analysePart } from '../score/analyse'
+import { PedalAlternative, PedalWay, leverAlternatives, leverWay, pedalAlternatives, pedalWay } from '../score/alternatives'
 import { LEVER_PACES, LeverFlip, analyseLeverPart } from '../score/analyseLever'
 import { LEVER_TUNINGS, OpenTuning, matchTuning, tuningsEqual } from '../theory/levers'
 import { leversUp } from '../theory/leverPicture'
@@ -11,6 +12,7 @@ import { ScoreReadError, parseMusicXml, unzipMusicXml } from '../score/musicxml'
 import { parseMidi } from '../score/midi'
 import { DEFAULT_MARKING, MarkingOptions, markedLeverPart, markedPart, reportText } from '../score/exportMusicXml'
 import { MarkedPartView } from './markedView'
+import { SheetRow, leverSheet, pedallingSheet } from '../score/sheet'
 import { StepTiming } from '../state/piece'
 import { DEFAULT_TEMPO, ParsedScore, ScorePart, describePosition, describeRun, foldRepeatedSteps, inTime, locate, secondsAt } from '../score/types'
 import { buildTimeline, playTimeline, stepBefore } from '../score/playback'
@@ -30,6 +32,8 @@ export interface LoadedScore {
   pace: string
   /** Pedal the notes as spelled, suggesting no enharmonic respellings. */
   keepSpelling?: boolean
+  /** Strings chosen by hand for stretches of this part: the pedalling is planned round them. */
+  pins?: Pin[]
 }
 
 /** A marked part to be shown as notation. */
@@ -64,10 +68,24 @@ interface ScorePanelProps {
   dropped?: File | null
   onDroppedTaken?: () => void
   /**
+   * Show the sheet of suggested pedalling, or of suggested lever changes: what goes with a marked part
+   * that has no changes written in. Where nothing is given to show it, it is not offered.
+   */
+  onSheet?: (sheet: SuggestedSheet) => void
+  /**
    * In place of the lists of findings and of changes: something that shows them on the part itself.
    * Not used for a MIDI file, which has no notation to show.
    */
   report?: (given: ScoreReportGiven) => ReactNode
+}
+
+/** The changes a check suggests, as a sheet to print: what it is called, the piece and part it is for, and its lines. */
+export interface SuggestedSheet {
+  kind: 'pedal' | 'lever'
+  title: string
+  /** For a lever harp: how it is tuned and which levers start up, as the part says it. */
+  opening?: string
+  rows: SheetRow[]
 }
 
 /** One thing the check found, with each place it happens and the bar of the file that is in. */
@@ -87,6 +105,16 @@ export interface ScoreReportGiven {
   findings: ReportFinding[]
   /** Play the part from the bar before a place. */
   onPlay: (at: number) => void
+  /** Each pedal change, or lever change, of the plan, with the means of seeing other ways of making it and of taking one. */
+  ways?: {
+    kind: 'pedal' | 'lever'
+    steps: Array<{ step: number; at: number; where: string; measure: number; way: PedalWay }>
+    /** Other ways for one change: each is the whole part planned again, so it is worked out when asked for. */
+    others: (step: number) => PedalAlternative[]
+    choose: (pins: Pin[]) => void
+    /** The choices made so far, in words, each with the means of taking it back. */
+    chosen: Array<{ text: string; remove: () => void }>
+  }
 }
 
 /** A part named as a harp, in the languages scores come in, or by the usual abbreviations; not a harpsichord or an arpeggiator. */
@@ -99,7 +127,7 @@ function likelyHarp(score: ParsedScore): number {
   return Math.max(0, score.parts.findIndex(part => part.twoStaves))
 }
 /** How the composer last asked for the marked part, kept while the panel is away. */
-const rememberedMarking = { options: DEFAULT_MARKING, lever: 'below' as MarkingOptions['placement'] }
+const rememberedMarking = { options: DEFAULT_MARKING, lever: 'below' as MarkingOptions['placement'], leverChanges: true }
 /** Parts with more notes than this take long enough to check that the page says it is working. */
 const LONG_PART = 1200
 
@@ -348,7 +376,7 @@ function StepFlips({ flips }: { flips: LeverFlip[] }) {
 
 function ScorePanel({
   mode, loaded, onLoaded, chartSteps, onUseAsChart, onTry, tuning, onUseAsLeverChart, onTryLevers, onTuningChange,
-  onSound, onPlaySetting, onPlayLevers, onDamp, onPlayingChange, onView, dropped, onDroppedTaken, hearOnly = false, report
+  onSound, onPlaySetting, onPlayLevers, onDamp, onPlayingChange, onView, dropped, onDroppedTaken, hearOnly = false, report, onSheet
 }: ScorePanelProps) {
   const tryWord = hearOnly ? 'Hear' : 'Set harp'
   const tryTitle = hearOnly ? 'Hear the harp as it is set from here on' : 'Set the harp as it is from here on, to see and hear it'
@@ -365,9 +393,17 @@ function ScorePanel({
     rememberedMarking.lever = placement
     setLeverPlacementState(placement)
   }
+  const [leverChanges, setLeverChangesState] = useState(rememberedMarking.leverChanges)
   const [flash, setFlash] = useFlash()
   const input = useRef<HTMLInputElement>(null)
   const isPedal = mode === 'pedal'
+  // The marked part comes in two versions: with the pedal (or lever) changes written in, and without them
+  const withChanges = isPedal ? marking.changes : leverChanges
+  const setWithChanges = (changes: boolean) => {
+    if (isPedal) return setMarking({ ...marking, changes })
+    rememberedMarking.leverChanges = changes
+    setLeverChangesState(changes)
+  }
 
   // Opening or closing a part replaces what the keyboard was on. So that it is not left nowhere
   // (and a screen reader hears what has come), it goes to the name of the part, or back to the file chooser.
@@ -433,6 +469,8 @@ function ScorePanel({
 
   const pace = paces.find(p => p.id === loaded?.pace) ?? paces[1]
   const keepSpelling = loaded?.keepSpelling ?? false
+  const pins = loaded?.pins ?? []
+  const pinsKey = pins.map(pin => `${pin.from}:${pin.to}:${pin.pitchClass}:${pin.letter}`).join(',')
 
   // A long part takes a moment to work out. So that the page can say so, the
   // work waits until "checking" has been shown; a short part is done at once.
@@ -452,15 +490,17 @@ function ScorePanel({
   const tuningKey = LETTERS.map(letter => tuning[letter][0]).join('')
   const pedals = useMemo(
     () => (part && source && isPedal && !waiting
-      ? remembered(source, `pedal|${asKept}|${keepSpelling}`, () => analysePart(part, { ...pace.options, keepSpelling }))
+      ? remembered(source, `pedal|${asKept}|${keepSpelling}|${pinsKey}`, () => analysePart(part, { ...pace.options, keepSpelling, pins }))
       : null),
-    [part, source, asKept, pace, isPedal, keepSpelling, waiting]
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- the pins are told apart by their key
+    [part, source, asKept, pace, isPedal, keepSpelling, pinsKey, waiting]
   )
   const levers = useMemo(
     () => (part && source && !isPedal && !waiting
-      ? remembered(source, `lever|${asKept}|${tuningKey}`, () => analyseLeverPart(part, tuning, pace.options))
+      ? remembered(source, `lever|${asKept}|${tuningKey}|${pinsKey}`, () => analyseLeverPart(part, tuning, { ...pace.options, pins }))
       : null),
-    [part, source, asKept, tuningKey, pace, isPedal, tuning, waiting]
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- the pins are told apart by their key
+    [part, source, asKept, tuningKey, pace, isPedal, tuning, pinsKey, waiting]
   )
   const analysis = pedals ?? levers
 
@@ -680,34 +720,35 @@ function ScorePanel({
 
   /** The composer's file with the markings written in, as the options say. */
   /** The file with the markings written in, and what each of them is. */
-  const marked = () => (pedals
-    ? markedPart(loaded.xml, part, pedals, marking)
-    : markedLeverPart(
-        loaded.xml, part, levers!,
-        `Lever harp tuned in ${matchTuning(tuning)?.name ?? 'a tuning of its own'}\n${leversText(levers!.steps[0].levers).replace('Up:', 'Levers up:')}`,
-        { placement: leverPlacement }
-      ))
-  const markedXml = (): string => marked().xml
+  const leverOpening = () => `Lever harp tuned in ${matchTuning(tuning)?.name ?? 'a tuning of its own'}\n${leversText(levers!.steps[0].levers).replace('Up:', 'Levers up:')}`
+  const marked = (changes = withChanges) => (pedals
+    ? markedPart(loaded.xml, part, pedals, { ...marking, changes })
+    : markedLeverPart(loaded.xml, part, levers!, leverOpening(), { placement: leverPlacement, changes }))
+  const markedXml = (changes = withChanges): string => marked(changes).xml
+  /** What each version is called, in full. */
+  const versionName = `Marked part, ${withChanges ? 'with' : 'without'} ${thing} changes`
+  const sheetName = isPedal ? 'Suggested pedalling' : 'Suggested lever changes'
   /** The same, to be read as notation and laid out: every marking with the place it stands at, in words. */
   const markedView = (): MarkedPartView => {
     const { xml, markings } = marked()
     return {
       xml,
-      title: `${title}: ${part.name}`,
+      title: `${title}: ${part.name}${withChanges ? '' : `, without ${thing} changes`}`,
       harpPart: part.index,
       fileName: markedName,
       markings: markings.map(marking => ({ ...marking, where: describePosition(part, marking.at) })),
       tuning: pedals ? undefined : tuning
     }
   }
-  const markedName = `${loaded.fileName.replace(/\.(musicxml|mxl|xml)$/i, '')} (${thing}s marked).musicxml`
+  const markedName = `${loaded.fileName.replace(/\.(musicxml|mxl|xml)$/i, '')} (${withChanges ? 'with' : 'without'} ${thing} changes).musicxml`
 
   // The findings on the part itself, where there is something to show them: each place with the bar of the file it is in
   const onPart = Boolean(report) && !isMidi
   let reported: ReactNode = null
   if (onPart) {
-    const from = [loaded.xml, part, pedals, levers, marking, leverPlacement, tuning]
-    if (!reportXml.current || reportXml.current.from.some((value, i) => value !== from[i])) reportXml.current = { from, xml: markedXml() }
+    const from = [loaded.xml, part, pedals, levers, JSON.stringify({ ...marking, changes: true }), leverPlacement, tuning]
+    // The check itself always shows the changes it suggests, whichever version is to be taken away
+    if (!reportXml.current || reportXml.current.from.some((value, i) => value !== from[i])) reportXml.current = { from, xml: markedXml(true) }
     const measureOf = (at: number) => {
       const bar = locate(part, at).bar
       return part.bars[bar]?.written ?? bar
@@ -721,7 +762,35 @@ function ScorePanel({
         title: titleOf(issue.kind, isPedal),
         message: issue.message,
         places: issue.places.map(place => ({ at: place.at, where: place.where, measure: measureOf(place.at), until: place.until === undefined ? undefined : Math.max(measureOf(place.at), measureOf(place.until)) }))
-      }))
+      })),
+      ways: (() => {
+        const steps = (pedals ?? levers!).steps
+          .map((step, index) => ({ step: index, at: step.at, where: describePosition(part, step.at), measure: measureOf(step.at), again: step.again }))
+          .filter(step => step.step > 0 && !step.again)
+          .map(({ again: _again, ...step }) => ({ ...step, way: pedals ? pedalWay(pedals, step.step) : leverWay(levers!, step.step) }))
+        return {
+          kind: pedals ? 'pedal' as const : 'lever' as const,
+          steps,
+          others: (step: number) => (pedals
+            ? pedalAlternatives(part, pedals, step, { ...pace.options, keepSpelling, pins })
+            : leverAlternatives(part, tuning, levers!, step, { ...pace.options, pins })),
+          choose: (more: Pin[]) => set({ pins: [...pins, ...more] }),
+          // Choices made together (two notes that change places) are one choice, and are taken back together
+          chosen: [...new Set(pins.map(pin => pin.from))].map(from => {
+            const together = pins.filter(pin => pin.from === from)
+            const names = together.map(pin => {
+              // The note by its name on the string it would otherwise have, and on the one chosen: "G♯ as A♭"
+              const [chosen, other] = [optionsFor(pin.pitchClass).find(found => found.letter === pin.letter), optionsFor(pin.pitchClass).find(found => found.letter !== pin.letter)]
+              const name = (option?: { letter: typeof pin.letter; accidental: Parameters<typeof noteName>[1] }) => (option ? noteName(option.letter, option.accidental) : pin.letter)
+              return other ? `${name(other)} as ${name(chosen)}` : name(chosen)
+            })
+            return {
+              text: `${names.join(' and ')} from ${describePosition(part, from)}`,
+              remove: () => set({ pins: pins.filter(pin => pin.from !== from) })
+            }
+          })
+        }
+      })()
     })
   }
 
@@ -772,7 +841,7 @@ function ScorePanel({
           {loaded.score.parts.length > 1 && (
             <label className="score-setting">
               <span className="label">Part</span>
-              <select className="field" value={loaded.part} onChange={e => set({ part: Number(e.target.value) })}>
+              <select className="field" value={loaded.part} onChange={e => set({ part: Number(e.target.value), pins: [] })}>
                 {loaded.score.parts.map((p, i) => <option key={i} value={i}>{p.name}</option>)}
               </select>
             </label>
@@ -842,22 +911,46 @@ function ScorePanel({
         </button>
         {!isMidi && (
           <>
+            <select
+              className="field marked-version"
+              value={withChanges ? 'with' : 'without'}
+              aria-label="Which version of the marked part"
+              title={isPedal
+                ? 'With pedal changes: each change is written under the note it is for. Without: the part has the opening setting, the settings at rehearsal marks and glissandi, and the respelled notes, for a harpist who prefers to work out the changes; what is suggested is on a separate sheet.'
+                : 'With lever changes: each change is written where the hand can make it. Without: the part has the tuning and the levers that start up, for a harpist who prefers to work out the changes; what is suggested is on a separate sheet.'}
+              onChange={e => setWithChanges(e.target.value === 'with')}
+            >
+              <option value="with">With {thing} changes</option>
+              <option value="without">Without {thing} changes</option>
+            </select>
             <button
               className="btn btn-primary btn-sm"
               onClick={() => onView(markedView())}
-              title={`See the part as notation with the ${thing} markings written in, and print it or save it as a PDF`}
+              title={`${versionName}: see it as notation, and print it or save it as a PDF`}
             >
               View marked part
             </button>
             <button
               className="btn btn-sm"
               onClick={() => download(markedXml(), markedName)}
-              title={isPedal
-                ? 'Save a copy of the file with the pedal setting, the pedal changes and the respelled notes written in'
-                : 'Save a copy of the file with the tuning, the levers that start up and each lever change written in'}
+              title={`${versionName}: save a copy of the file with the markings written in`}
             >
               Download marked part
             </button>
+            {onSheet && (
+              <button
+                className="btn btn-sm"
+                onClick={() => onSheet({
+                  kind: isPedal ? 'pedal' : 'lever',
+                  title: `${title || 'Untitled'}: ${part.name}`,
+                  opening: isPedal ? undefined : leverOpening(),
+                  rows: pedals ? pedallingSheet(part, pedals) : leverSheet(part, levers!)
+                })}
+                title={`A sheet of the ${thing} changes this check suggests, to print and send with a part that has none written in`}
+              >
+                {sheetName}
+              </button>
+            )}
           </>
         )}
         <button className={`btn btn-sm ${isMidi ? 'btn-primary' : ''}`} onClick={useAsChart} title={`Make this the ${thing} chart for the piece`}>
@@ -901,10 +994,6 @@ function ScorePanel({
             <label className="check">
               <input type="checkbox" checked={marking.respell} onChange={e => setMarking({ ...marking, respell: e.target.checked })} />
               Notes respelled onto the strings that play them
-            </label>
-            <label className="check">
-              <input type="checkbox" checked={marking.changes} onChange={e => setMarking({ ...marking, changes: e.target.checked })} />
-              Each pedal change, written as the new position
             </label>
             <label className="check">
               <input type="checkbox" checked={marking.atRehearsalMarks} onChange={e => setMarking({ ...marking, atRehearsalMarks: e.target.checked })} />

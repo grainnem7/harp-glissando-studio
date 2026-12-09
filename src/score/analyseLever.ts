@@ -4,6 +4,7 @@ import { LEVER_HARP_STRING_COUNT } from '../utils/musicTheory'
 import { Issue, PlayingLimits, checkPlaying, createReport, pitchName, writtenName, writtenPitch } from './playing'
 import { ScorePart, describePosition, inTime, locate, markRepeatedSteps, ordinal, positionAt, secondsAt, withinTime } from './types'
 import { Job, Rest, schedule } from './schedule'
+import type { Pin } from './analyse'
 
 /**
  * Working out how a written part sits on a lever harp.
@@ -24,6 +25,11 @@ export interface LeverOptions extends PlayingLimits {
   comfortableSeconds: number
   /** Flips with less than this are called too fast. */
   minimumSeconds: number
+  /**
+   * Strings chosen by hand: over each stretch, a note is taken on the string
+   * named (where that string can sound it), and the levers are worked out round that.
+   */
+  pins?: Pin[]
 }
 
 export const DEFAULT_LEVER_OPTIONS: LeverOptions = {
@@ -219,6 +225,17 @@ export function analyseLeverPart(part: ScorePart, open: OpenTuning, custom: Part
       if (choice < 0) choice = either.length > 1 && rank(either[1]) < rank(either[0]) ? 1 : 0
       chosen[index] = choice
       last.set(either[choice][0], either[choice][1])
+    })
+  }
+  // Strings chosen by hand are taken as chosen, and are not gone into again below
+  const pinned = new Set<number>()
+  for (const pin of options.pins ?? []) {
+    notes.forEach((note, index) => {
+      if (note.start < pin.from - EPS || note.start >= pin.to - EPS || ((note.midi % 12) + 12) % 12 !== pin.pitchClass) return
+      const choice = (places.get(note.midi) ?? []).findIndex(([string]) => string % 7 === LETTERS.indexOf(pin.letter))
+      if (choice < 0) return
+      chosen[index] = choice
+      pinned.add(index)
     })
   }
 
@@ -491,7 +508,7 @@ export function analyseLeverPart(part: ScorePart, open: OpenTuning, custom: Part
     // is each time through a repeat given a choice of its own.
     const groups = new Map<string, { notes: number[]; distance: number }>()
     for (let index = firstFrom(flip.from - ENHARMONIC_REACH); index < notes.length && struck[index] <= flip.to + ENHARMONIC_REACH; index++) {
-      if (choice[index] < 0 || places.get(notes[index].midi)!.length < 2) continue
+      if (choice[index] < 0 || pinned.has(index) || places.get(notes[index].midi)!.length < 2) continue
       const alone = eachTime && notes[index].source?.length
       const key = alone ? `playing ${index}` : onPaper(index)
       if (groups.has(key)) continue
@@ -599,7 +616,7 @@ export function analyseLeverPart(part: ScorePart, open: OpenTuning, custom: Part
     if (best === current) return null
     const improved = choice.slice()
     choices.forEach((group, k) => {
-      for (const index of group.notes) improved[index] = (best >> k) & 1
+      for (const index of group.notes) if (!pinned.has(index)) improved[index] = (best >> k) & 1
     })
     return improved
   }

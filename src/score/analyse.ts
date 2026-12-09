@@ -64,6 +64,21 @@ export interface AnalysisOptions extends PlayingLimits {
    * string where its own cannot sound it at all.
    */
   keepSpelling?: boolean
+  /**
+   * Strings chosen by hand: over each stretch, a note is taken on the string
+   * named, and the rest of the pedalling is planned round that.
+   */
+  pins?: Pin[]
+}
+
+/** A note taken on a string of the composer's or the harpist's choosing, from one place in the part up to another. */
+export interface Pin {
+  /** In quarter notes: from here, up to but not including `to`. */
+  from: number
+  to: number
+  pitchClass: number
+  /** The string that is to play it: the note is then that letter, flat, natural or sharp as the pitch needs. */
+  letter: Letter
 }
 
 export const DEFAULT_OPTIONS: AnalysisOptions = {
@@ -776,6 +791,25 @@ export function analysePart(part: ScorePart, custom: Partial<AnalysisOptions> = 
     return 0
   })
   const forcedAt = moments.map((moment, index) => (needs[index] === 0 ? NOTHING_FORCED : moment.forced))
+  // Strings chosen by hand. A moment that asks for a pinned note holds its string at that note, and bars every
+  // other string from sounding it, so that the note cannot be given to the other after all.
+  const NOTHING_CHOSEN = { held: NOTHING_FORCED, barred: NOTHING_FORCED }
+  const pins = options.pins ?? []
+  const chosenAt = moments.map((moment, index) => {
+    const here = pins.filter(pin => moment.time >= pin.from - EPS && moment.time < pin.to - EPS && needs[index] & (1 << pin.pitchClass))
+    if (here.length === 0) return NOTHING_CHOSEN
+    const held: Array<[number, number]> = []
+    const barred: Array<[number, number]> = []
+    for (const pin of here) {
+      const chosen = LETTERS.indexOf(pin.letter)
+      for (let letter = 0; letter < 7; letter++) {
+        for (let digit = 0; digit < 3; digit++) {
+          if (pcOf(letter, digit) === pin.pitchClass) (letter === chosen ? held : barred).push([letter, digit])
+        }
+      }
+    }
+    return { held, barred }
+  })
 
   // ---- The cheapest pedalling: a forward pass finds the cheapest way to reach
   // every setting at every moment, a backward pass reads off the best path.
@@ -809,15 +843,29 @@ export function analysePart(part: ScorePart, custom: Partial<AnalysisOptions> = 
   const openings = new Map<string, Uint8Array[]>()
   const openAt = moments.map((_, index) => {
     const needed = needs[index]
-    const forced = forcedAt[index]
-    const key = forced.length === 0 ? String(needed) : `${needed}|${forced.join(';')}`
+    const { held, barred } = chosenAt[index]
+    const forced = held.length === 0 ? forcedAt[index] : [...forcedAt[index], ...held]
+    const key = forced.length === 0 && barred.length === 0 ? String(needed) : `${needed}|${forced.join(';')}|${barred.join(';')}`
     let open = openings.get(key)
     if (!open) {
       open = POW3.map(power => new Uint8Array(power * 3))
       const allowed = open[6]
-      for (let state = 0; state < N; state++) {
-        if ((SOUNDS[state] & needed) === needed && forced.every(([letter, digit]) => DIGIT[state * 7 + letter] === digit)) allowed[state] = 1
+      const fill = (holding: Array<[number, number]>, barring: Array<[number, number]>) => {
+        let any = false
+        for (let state = 0; state < N; state++) {
+          if (
+            (SOUNDS[state] & needed) === needed &&
+            holding.every(([letter, digit]) => DIGIT[state * 7 + letter] === digit) &&
+            barring.every(([letter, digit]) => DIGIT[state * 7 + letter] !== digit)
+          ) {
+            allowed[state] = 1
+            any = true
+          }
+        }
+        return any
       }
+      // A choice that no setting can honour with the other notes of its moment is let go there
+      if (!fill(forced, barred) && (held.length > 0 || barred.length > 0)) fill(forcedAt[index], NOTHING_FORCED)
       for (let letter = 5; letter >= 0; letter--) {
         const size = POW3[letter + 1]
         const wider = open[letter + 1]

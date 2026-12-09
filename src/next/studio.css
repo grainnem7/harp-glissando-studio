@@ -2725,6 +2725,257 @@
   text-underline-offset: 3px;
 }
 
+/* ---- The pedal changes of the plan, and other ways of making each */
+
+.s-ways {
+  margin-top: 22px;
+  padding-top: 16px;
+  border-top: 1px solid var(--line);
+}
+
+.s-ways-chosen {
+  margin: 4px 0 8px;
+  padding: 7px 10px;
+  border-radius: 7px;
+  background: var(--wing);
+  font: 400 12.5px/18px var(--sans);
+  color: var(--ink-2);
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 4px 8px;
+}
+
+.s-ways-chosen b {
+  font: 600 14px/18px var(--serif);
+  color: var(--ink);
+}
+
+.studio .s-ways-chosen button,
+.studio .s-way-ask,
+.studio .s-way-where {
+  font: 400 12.5px/18px var(--sans);
+  color: var(--ink-2);
+  text-decoration: underline;
+  text-decoration-color: var(--line-2);
+  text-underline-offset: 3px;
+}
+
+.studio .s-ways-chosen button {
+  margin-left: auto;
+}
+
+.studio .s-ways-chosen button:hover,
+.studio .s-way-ask:hover,
+.studio .s-way-where:hover {
+  color: var(--ink);
+  text-decoration-color: var(--ink-2);
+}
+
+.s-way {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 0 10px;
+  padding: 7px 10px;
+  margin: 0 -10px;
+  border-radius: 8px;
+}
+
+.s-way.is-on {
+  background: var(--wing);
+}
+
+.studio .s-way-where {
+  grid-column: 1;
+  justify-self: start;
+  text-align: left;
+}
+
+.s-way-feet {
+  grid-column: 1;
+  font: 600 15px/21px var(--serif);
+  color: var(--ink);
+}
+
+.s-way-time {
+  grid-column: 1;
+  font: italic 400 13.5px/18px var(--serif);
+  color: var(--ink-2);
+}
+
+.s-way-time.is-bad {
+  color: var(--bad);
+}
+
+.studio .s-way-ask {
+  grid-column: 2;
+  grid-row: 1 / span 2;
+  align-self: center;
+  white-space: nowrap;
+}
+
+.s-way-others {
+  grid-column: 1 / -1;
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 1px solid var(--line);
+  display: grid;
+  gap: 8px;
+}
+
+.s-way-others p {
+  margin: 0;
+  font: 400 13px/19px var(--sans);
+  color: var(--ink-2);
+}
+
+.s-way-other {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px;
+}
+
+.s-way-other b,
+.s-way-other span {
+  display: block;
+}
+
+.s-way-other b {
+  font: 600 15px/21px var(--serif);
+}
+
+.s-way-other span {
+  font: 400 13px/18px var(--sans);
+  color: var(--ink-2);
+}
+
+.s-way-other .s-way-cost {
+  color: var(--ink-3);
+}
+
+/* A bar shown because its pedal change was pressed in the list */
+.s-hl-shown {
+  position: absolute;
+  border-radius: 4px;
+  outline: 2px solid #111;
+  outline-offset: 1px;
+  pointer-events: none;
+}
+
+/* ---- The sheet of suggested pedalling, or of suggested lever changes: a page, read here and printed */
+
+.s-sheet {
+  position: fixed;
+  inset: 0;
+  z-index: 45;
+  background: var(--wing);
+  display: flex;
+  flex-direction: column;
+  overflow-y: auto;
+}
+
+.s-sheet-bar {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  flex: none;
+  height: 48px;
+  padding: 0 14px 0 20px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: var(--wing);
+  border-bottom: 1px solid var(--line);
+  font: 600 14px var(--sans);
+}
+
+/* On paper, whatever the look of the page */
+.s-sheet-page {
+  flex: none;
+  width: min(760px, calc(100% - 32px));
+  margin: 28px auto 40px;
+  padding: 44px 52px 36px;
+  background: #fff;
+  color: #000;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.12), 0 8px 28px rgba(0, 0, 0, 0.1);
+}
+
+.s-sheet-page h1 {
+  margin: 0;
+  font: 600 24px/30px var(--serif);
+}
+
+.s-sheet-page h2 {
+  margin: 2px 0 0;
+  font: 400 15px/22px var(--sans);
+  color: #444;
+}
+
+.s-sheet-opening {
+  margin: 16px 0 0;
+  font: 600 15px/22px var(--serif);
+}
+
+.s-sheet-opening span {
+  display: block;
+}
+
+.s-sheet-note {
+  margin: 14px 0 0;
+  max-width: 62ch;
+  font: 400 13px/19px var(--sans);
+  color: #444;
+}
+
+.s-sheet-none {
+  margin: 22px 0 0;
+  font: 400 15px/22px var(--serif);
+}
+
+.s-sheet-page table {
+  margin-top: 20px;
+  width: 100%;
+  border-collapse: collapse;
+  border-top: 1px solid #000;
+}
+
+.s-sheet-page th {
+  padding: 7px 14px 6px 0;
+  text-align: left;
+  font: 600 11px/16px var(--sans);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: #444;
+  border-bottom: 1px solid #999;
+}
+
+.s-sheet-page td {
+  padding: 6px 14px 6px 0;
+  font: 400 14px/20px var(--sans);
+  border-bottom: 1px solid #ddd;
+  vertical-align: baseline;
+  white-space: nowrap;
+}
+
+.s-sheet-page td.is-change {
+  font: 600 17px/22px var(--serif);
+  word-spacing: 0.3em;
+  min-width: 96px;
+}
+
+.s-sheet-page td.is-time {
+  width: 100%;
+  font: italic 400 14px/20px var(--serif);
+  color: #333;
+}
+
+.s-sheet-foot {
+  margin: 28px 0 0;
+  font: 400 11px var(--sans);
+  color: #777;
+}
+
 /* ---- What a check found, shown on the part itself */
 
 /* The part and its findings side by side want more width than a list did */
@@ -3266,6 +3517,33 @@
 
   .studio > :not(.print-chart) {
     display: none !important;
+  }
+
+  /* While the sheet of suggested changes is open, it is what is printed */
+  .studio.is-sheet > .print-chart {
+    display: none !important;
+  }
+
+  .studio.is-sheet > .s-sheet {
+    display: block !important;
+    position: static;
+    overflow: visible;
+    background: none;
+  }
+
+  .s-sheet-bar {
+    display: none;
+  }
+
+  .s-sheet-page {
+    width: auto;
+    margin: 0;
+    padding: 0;
+    box-shadow: none;
+  }
+
+  .s-sheet-page tr {
+    break-inside: avoid;
   }
 
   /* On paper everything is black, whatever the look on screen; a pedal that moves is drawn heavier */

@@ -2,6 +2,8 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import type { OpenSheetMusicDisplay } from 'opensheetmusicdisplay'
 import '../components/viewer.css'
 import { ReportFinding, ScoreReportGiven } from '../components/ScorePanel'
+import { PedalAlternative, PedalWay } from '../score/alternatives'
+import { words } from './logic'
 
 /** One family name (the engraver takes no list of them): see viewer.css. */
 const SCORE_FONT = 'Harp Lab Score'
@@ -20,6 +22,28 @@ interface Box {
 
 /** A place said without its time to the hundredth of a second: "bar 7 (E3 to E♮)". The finding says whether there is time. */
 const plain = (where: string): string => where.replace(/ in \d+(?:\.\d+)? s(?=\)|$)/g, '')
+
+/** What is moved: by foot for pedals ("Left foot B♮ · Right foot G♯ A♮"), by the left hand for levers; or that nothing moves. */
+const moved = (way: PedalWay, kind: 'pedal' | 'lever'): string => {
+  if (kind === 'lever') return way.changes.length > 0 ? `Left hand ${way.changes.map(change => change.name).join(' ')}` : 'No lever moves here'
+  const of = (foot: 'left' | 'right') => way.changes.filter(change => change.foot === foot).map(change => change.name).join(' ')
+  const [left, right] = [of('left'), of('right')]
+  return [left && `Left foot ${left}`, right && `Right foot ${right}`].filter(Boolean).join(' · ') || 'No pedal moves here'
+}
+
+/** What another way costs over the whole piece, against the plan as it stands. */
+const against = (way: PedalWay, standing: PedalWay, kind: 'pedal' | 'lever'): string => {
+  const said: string[] = []
+  const more = way.total.changes - standing.total.changes
+  said.push(more === 0 ? `as many ${kind} changes in the piece` : `${words(Math.abs(more))} ${more > 0 ? 'more' : 'fewer'} ${kind} ${Math.abs(more) === 1 ? 'change' : 'changes'} in the piece`)
+  const worse = way.total.noTime - standing.total.noTime
+  if (worse < 0) said.push(`${words(-worse)} fewer with no time`)
+  if (worse > 0) said.push(`${words(worse)} more with no time`)
+  const rushed = way.total.hurried - standing.total.hurried
+  if (rushed < 0) said.push(`${words(-rushed)} fewer hurried`)
+  if (rushed > 0) said.push(`${words(rushed)} more hurried`)
+  return said.join(', ')
+}
 
 /**
  * The file with only the harp's part in it. Nothing else is shown here, and a file whose other parts are shorter
@@ -44,7 +68,7 @@ function harpAlone(xml: string, harpPart: number): string {
  * something was found in marked. The findings are listed beside it; choosing
  * one shows where it is, and choosing a marked bar shows what was found there.
  */
-function ScoreReport({ xml, harpPart, findings, onPlay }: ScoreReportGiven) {
+function ScoreReport({ xml, harpPart, findings, onPlay, ways }: ScoreReportGiven) {
   const page = useRef<HTMLDivElement>(null)
   const sheet = useRef<HTMLDivElement>(null)
   const list = useRef<HTMLDivElement>(null)
@@ -55,6 +79,21 @@ function ScoreReport({ xml, harpPart, findings, onPlay }: ScoreReportGiven) {
   const [width, setWidth] = useState(0)
   /** The finding that is open, and which of its places is shown. */
   const [chosen, setChosen] = useState<{ finding: number; place: number } | null>(null)
+  /** The pedal change whose other ways are being looked at: which, and the ways once they are worked out. */
+  const [asked, setAsked] = useState<{ step: number; others: PedalAlternative[] | null } | null>(null)
+  /** A bar shown on the page because a pedal change in the list was pressed. */
+  const [shown, setShown] = useState<number | null>(null)
+  // Another plan, another list: what was asked of the old one no longer holds
+  useEffect(() => setAsked(null), [ways?.steps.length, ways?.chosen.length, xml])
+  const ask = (step: number) => {
+    if (asked?.step === step) return setAsked(null)
+    setAsked({ step, others: null })
+    // Each way is the whole part planned again: the page says it is working before that begins
+    window.setTimeout(() => setAsked(now => (now?.step === step && ways ? { step, others: ways.others(step) } : now)), 30)
+  }
+  useEffect(() => {
+    if (shown !== null) sheet.current?.parentElement?.querySelector(`[data-shown="${shown}"]`)?.scrollIntoView({ block: 'center', behavior: 'smooth' })
+  }, [shown])
 
   // The findings in the order they are listed: what must be fixed first
   const listed = useMemo(
@@ -207,6 +246,9 @@ function ScoreReport({ xml, harpPart, findings, onPlay }: ScoreReportGiven) {
               </button>
             )
           }))}
+          {state === 'ready' && shown !== null && (bars[shown] ?? []).map((box, n) => (
+            <span key={n} data-shown={shown} className="s-hl-shown" style={{ left: box.left, top: box.top, width: box.width, height: box.height }} />
+          ))}
         </div>
       </div>
 
@@ -254,6 +296,51 @@ function ScoreReport({ xml, harpPart, findings, onPlay }: ScoreReportGiven) {
             </section>
           )
         })}
+
+        {ways && ways.steps.length > 0 && (
+          <section className="s-ways">
+            <h3 className="s-cap">{ways.kind === 'pedal' ? 'Pedal changes' : 'Lever changes'}</h3>
+            {ways.chosen.map(choice => (
+              <p key={choice.text} className="s-ways-chosen">
+                Your choice: <b>{choice.text}</b>
+                <button onClick={choice.remove} title="Go back to what the check suggests here">Take back</button>
+              </p>
+            ))}
+            {ways.steps.map(({ step, where, measure, way }) => {
+              const on = asked?.step === step
+              return (
+                <article key={step} className={`s-way ${on ? 'is-on' : ''}`}>
+                  <button className="s-way-where" onClick={() => setShown(measure)} title="Show this place in the part">{where}</button>
+                  <span className="s-way-feet">{moved(way, ways.kind)}</span>
+                  {way.time && <span className={`s-way-time ${way.time === 'no time' ? 'is-bad' : ''}`}>{way.time}</span>}
+                  <button className="s-way-ask" aria-expanded={on} onClick={() => ask(step)}>{on ? 'Close' : 'Other ways'}</button>
+                  {on && (
+                    <div className="s-way-others">
+                      {asked.others === null && <p>Working them out…</p>}
+                      {asked.others?.length === 0 && (
+                        <p>
+                          {ways.kind === 'pedal'
+                            ? 'There is no other way here: each of these notes has only the one string free for it.'
+                            : 'There is no other way here: in this tuning no other string can sound these notes.'}
+                        </p>
+                      )}
+                      {asked.others?.map(other => (
+                        <div key={other.taken.join()} className="s-way-other">
+                          <div>
+                            <b>{other.taken.join(', ')}</b>
+                            <span>{moved(other, ways.kind)}{other.time ? `, ${other.time}` : ''}</span>
+                            <span className="s-way-cost">{against(other, way, ways.kind)}</span>
+                          </div>
+                          <button className="s-btn is-solid" onClick={() => ways.choose(other.pins)}>Use this</button>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </article>
+              )
+            })}
+          </section>
+        )}
       </div>
     </div>
   )

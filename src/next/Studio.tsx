@@ -8,7 +8,7 @@ import { ThemeProvider, useTheme } from '../theme/ThemeProvider'
 import PedalGlyph from '../components/PedalGlyph'
 import { SettingStaff } from '../components/Staff'
 import PrintChart from '../components/PrintChart'
-import ScorePanel, { LoadedScore } from '../components/ScorePanel'
+import ScorePanel, { LoadedScore, SuggestedSheet } from '../components/ScorePanel'
 import { MarkedPartView } from '../components/markedView'
 import { useAudioEngine, soundingNote } from '../hooks/useAudioEngine'
 import { useUndoable } from '../hooks/useUndoable'
@@ -33,6 +33,7 @@ import Ribbon from './Ribbon'
 import Guide from './Guide'
 import Menu from './Menu'
 import KeySetup, { Needed } from './KeySetup'
+import Sheet from './Sheet'
 import { readNotes, respelt } from './notes'
 import {
   KEYS, PLAIN, carryLevers, carryPedals, feetText, isMark, join, leverMoves as movesOfLevers, missingNotes, pedalMoves, placeName, retuneNearest,
@@ -128,6 +129,8 @@ function Workspace() {
   const [loadedScore, setLoadedScore] = useState<LoadedScore | null>(null)
   const [dropped, setDropped] = useState<File | null>(null)
   const [marked, setMarked] = useState<MarkedPartView | null>(null)
+  /** The sheet of suggested pedalling, or of suggested lever changes, while it is being read or printed. */
+  const [sheet, setSheet] = useState<SuggestedSheet | null>(null)
   const [guide, setGuide] = useState(false)
   const [keySig, setKeySig] = useKeySignature()
   const [sounding, setSounding] = useState<number[]>([])
@@ -243,7 +246,7 @@ function Workspace() {
   // ---- Undo and redo from the keyboard
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
-      if (!(e.ctrlKey || e.metaKey) || isWriting(e.target) || marked) return
+      if (!(e.ctrlKey || e.metaKey) || isWriting(e.target) || marked || sheet) return
       const key = e.key.toLowerCase()
       if (key === 'z' && !e.shiftKey) {
         e.preventDefault()
@@ -255,7 +258,7 @@ function Workspace() {
     }
     document.addEventListener('keydown', onKeyDown)
     return () => document.removeEventListener('keydown', onKeyDown)
-  }, [undo, redo, marked])
+  }, [undo, redo, marked, sheet])
 
   // ---- Changing the list of settings, the same way for either harp
   const which = harp === 'pedal' ? 'pedalSteps' : 'leverSteps'
@@ -635,7 +638,7 @@ function Workspace() {
 
   return (
     <div
-      className={`studio ${atSide ? 'is-side' : ''} ${harp === 'lever' ? 'is-lever' : ''} ${view === 'score' ? 'is-score' : ''}`}
+      className={`studio ${atSide ? 'is-side' : ''} ${harp === 'lever' ? 'is-lever' : ''} ${view === 'score' ? 'is-score' : ''} ${sheet ? 'is-sheet' : ''}`}
       onDragOver={e => {
         if (e.dataTransfer.types.includes('Files')) e.preventDefault()
       }}
@@ -764,6 +767,7 @@ function Workspace() {
             dropped={dropped}
             onDroppedTaken={() => setDropped(null)}
             report={given => <Suspense fallback={null}><ScoreReport {...given} /></Suspense>}
+            onSheet={setSheet}
             hearOnly
           />
         </main>
@@ -953,6 +957,8 @@ function Workspace() {
           />
         </Suspense>
       )}
+
+      {sheet && <Sheet sheet={sheet} onClose={() => setSheet(null)} />}
 
       {toast && (
         <div className={`s-toast ${toast.sticky ? 'is-sticky' : ''}`} role="status">
