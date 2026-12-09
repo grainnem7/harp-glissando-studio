@@ -1,352 +1,437 @@
+/* App layout
+   Wide:    top bar / [ instrument (strings, deck, console) | tools ]
+   Narrow:  top bar / strings / tools (the setting is the first tab)
+   Phones:  top bar / strings fill the screen / pull-up sheet with the tools */
+
 .app {
   width: 100%;
   height: 100vh;
-  height: 100dvh; /* Dynamic viewport height for mobile browsers */
+  height: 100dvh;
   display: flex;
   flex-direction: column;
-  background: var(--bg);
-  color: var(--text);
+  background: var(--paper);
+  color: var(--ink);
   overflow: hidden;
   padding-top: env(safe-area-inset-top);
 }
 
-.app-header {
+/* ---------------------------------------------------------------- Top bar */
+
+.topbar {
+  flex: none;
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  padding: 15px;
-  background: var(--header-bg);
-  border-bottom: 1px solid var(--header-border);
-  z-index: 100;
-  gap: 15px;
-  backdrop-filter: blur(10px);
+  gap: var(--space-4);
+  height: 44px;
+  padding: 0 var(--space-3) 0 var(--space-4);
+  background: var(--surface);
+  border-bottom: 1px solid var(--line);
 }
 
-.app-title {
-  font-size: 20px;
+.brand {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: 15px;
   font-weight: 600;
-  color: var(--text);
-  margin: 0;
+  letter-spacing: 0.01em;
   white-space: nowrap;
-  background: linear-gradient(135deg, var(--text) 0%, var(--muted) 100%);
-  -webkit-background-clip: text;
-  -webkit-text-fill-color: transparent;
-  background-clip: text;
 }
 
-.header-controls {
+/* The harp switch is never squeezed: on the narrowest phones the name gives way instead */
+.topbar > .segmented {
+  flex: none;
+}
+
+@media (max-width: 380px) {
+  .topbar {
+    gap: var(--space-2);
+    padding-left: var(--space-3);
+  }
+
+  .brand {
+    font-size: 0;
+    gap: 0;
+  }
+}
+
+.topbar-end {
+  margin-left: auto;
   display: flex;
-  gap: 15px;
   align-items: center;
+  gap: 2px;
+}
+
+.app-notice {
+  flex: none;
+  padding: 6px var(--space-4);
+  font-size: 12px;
+  text-align: center;
+  color: var(--ink);
+  background: var(--mark);
+}
+
+/* -------------------------------------------------------------- Workbench */
+
+.workbench {
   flex: 1;
-  justify-content: space-between;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
 }
 
-.header-controls-left {
-  display: flex;
-  gap: 15px;
-  align-items: center;
+.app.is-wide .workbench {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) clamp(390px, 33vw, 520px);
 }
 
-.header-controls-right {
+.instrument {
+  min-width: 0;
+  min-height: 0;
   display: flex;
-  gap: 15px;
-  align-items: center;
+  flex-direction: column;
+  background: var(--stage);
 }
 
-.hover-toggle-container {
+.instrument .deck {
+  flex: none;
+}
+
+.instrument .console {
+  flex: none;
+  border-top: 1px solid var(--line);
+}
+
+.side {
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  background: var(--surface);
+}
+
+.app.is-wide .side {
+  border-left: 1px solid var(--line);
+}
+
+.app.is-stacked .side {
+  flex: 1;
+}
+
+/* ------------------------------------------------------------------ Stage */
+
+.stage {
+  flex: 1;
+  min-height: 190px;
+  display: flex;
+  flex-direction: column;
+  background: linear-gradient(to bottom, var(--stage-2), var(--stage) 70%);
+}
+
+.app.is-stacked .stage {
+  flex: none;
+  height: clamp(200px, 32vh, 320px);
+}
+
+.stage-bar {
+  flex: none;
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--space-3);
+  min-height: 42px;
+  padding: 6px var(--space-4);
+}
+
+.stage-hint {
+  font-size: 12px;
+  color: var(--ink-3);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  min-width: 0;
+}
+
+.stage-controls {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  flex: none;
+}
+
+.range-select {
+  width: auto;
+  max-width: 190px;
+}
+
+.check {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  color: var(--ink-2);
+  white-space: nowrap;
   cursor: pointer;
-  user-select: none;
 }
 
-.hover-checkbox {
-  display: none;
-}
-
-.hover-slider {
-  position: relative;
-  width: 40px;
-  height: 20px;
-  background: var(--toggle-bg);
-  border-radius: 20px;
-  transition: all 0.3s ease;
-  border: 1px solid var(--toggle-border);
-}
-
-.hover-slider::before {
-  content: '';
-  position: absolute;
-  top: 2px;
-  left: 2px;
+.check input {
   width: 14px;
   height: 14px;
-  background: var(--toggle-thumb);
-  border-radius: 50%;
-  transition: all 0.3s ease;
-  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.2);
+  accent-color: var(--ink);
 }
 
-.hover-checkbox:checked + .hover-slider {
-  background: var(--toggle-active);
-  border-color: var(--toggle-active);
+.tracking {
+  margin-left: 4px;
+  font-size: 11px;
+  color: var(--bad);
 }
 
-.hover-checkbox:checked + .hover-slider::before {
-  transform: translateX(18px);
+.tracking.is-on {
+  color: var(--good);
 }
 
-/* Webcam Mode Toggle */
-.webcam-toggle {
-  margin-left: 10px;
-}
-
-.webcam-toggle-container {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  cursor: pointer;
-  user-select: none;
-}
-
-.webcam-checkbox {
-  display: none;
-}
-
-.webcam-slider {
-  position: relative;
-  width: 50px;
-  height: 24px;
-  background: var(--toggle-bg);
-  border-radius: 20px;
-  transition: all 0.3s ease;
-  border: 1px solid var(--toggle-border);
-}
-
-.webcam-slider::before {
-  content: '';
-  position: absolute;
-  top: 3px;
-  left: 3px;
-  width: 16px;
-  height: 16px;
-  background: var(--toggle-thumb);
-  border-radius: 50%;
-  transition: all 0.3s ease;
-  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.2);
-}
-
-.webcam-checkbox:checked + .webcam-slider {
-  background: #4CAF50;
-  border-color: #4CAF50;
-}
-
-.webcam-checkbox:checked + .webcam-slider::before {
-  transform: translateX(24px);
-}
-
-.webcam-label {
-  font-size: 14px;
-  color: var(--text);
-  min-width: 60px;
-}
-
-/* Pose detection status */
-.pose-detection-status {
-  display: flex;
-  align-items: center;
-  margin-left: 12px;
-  padding: 4px 8px;
-  background: rgba(255, 255, 255, 0.1);
-  border-radius: 12px;
-  backdrop-filter: blur(4px);
-}
-
-/* Webcam background styles */
 .content-wrapper {
   position: relative;
-  width: 100%;
-  height: 100%;
+  flex: 1;
+  min-height: 0;
 }
 
 .webcam-background {
   position: absolute;
-  top: 0;
-  left: 0;
-  width: 100%;
-  height: 100%;
+  inset: 0;
   z-index: 1;
   opacity: 0.6;
   overflow: hidden;
 }
 
-.content-wrapper.webcam-mode .harp-strings-container {
+.content-wrapper.webcam-mode .string-stage {
   position: relative;
   z-index: 2;
-  background: transparent;
 }
 
-.content-wrapper.webcam-mode .harp-string .string-line {
-  opacity: 0.95;
-  box-shadow: 0 0 8px rgba(255, 255, 255, 0.4);
-  backdrop-filter: blur(1px);
-}
+/* ------------------------------------------------------------------ Tools */
 
-.wrist-indicator {
-  animation: pulse 1s infinite;
-}
-
-@keyframes pulse {
-  0%, 100% { opacity: 0.8; transform: translate(-50%, -50%) scale(1); }
-  50% { opacity: 1; transform: translate(-50%, -50%) scale(1.1); }
-}
-
-.hover-label {
-  font-size: 12px;
-  color: var(--muted);
-  font-weight: 500;
-  min-width: 35px;
-}
-
-.hover-toggle-container:hover .hover-label {
-  color: var(--text);
-}
-
-.hover-toggle-container:hover .hover-slider {
-  border-color: var(--active);
-}
-
-/* Harp Mode Toggle */
-.harp-mode-toggle {
-  display: flex;
-  background: var(--button-bg);
-  border-radius: 6px;
-  padding: 2px;
-  gap: 2px;
-  flex-shrink: 0; /* Prevent shrinking */
-}
-
-.mode-btn {
-  padding: 8px 16px;
-  background: transparent;
-  border: none;
-  border-radius: 4px;
-  color: var(--muted);
-  font-size: 13px;
-  font-weight: 500;
-  cursor: pointer;
-  transition: all 0.2s ease;
-  white-space: nowrap;
-}
-
-.mode-btn:hover {
-  color: var(--text);
-  background: var(--hover-bg);
-}
-
-.mode-btn.active {
-  background: var(--pedal-active-shadow);
-  color: var(--text);
-  box-shadow: 0 0 10px var(--pedal-active-shadow);
-}
-
-.mode-btn.active:hover {
-  background: var(--pedal-active-shadow);
-}
-
-.main-content {
+.tools {
   flex: 1;
-  position: relative;
-  overflow: hidden;
-}
-
-.controls {
-  min-height: auto;
-  background: var(--control-bg);
-  border-top: 1px solid var(--border);
+  min-width: 0;
+  min-height: 0;
   display: flex;
   flex-direction: column;
+}
+
+.tabs {
+  flex: none;
+  display: flex;
+  padding: 0 var(--space-3);
+  border-bottom: 1px solid var(--line);
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.tabs::-webkit-scrollbar {
+  display: none;
+}
+
+.tab {
+  position: relative;
+  display: inline-flex;
   align-items: center;
-  justify-content: center;
-  padding: 15px 10px;
-  padding-bottom: calc(15px + env(safe-area-inset-bottom));
-  backdrop-filter: blur(5px);
-  gap: 10px;
+  gap: 6px;
+  height: 40px;
+  padding: 0 11px;
+  font-size: 13px;
+  font-weight: 500;
+  white-space: nowrap;
+  color: var(--ink-3);
+  background: transparent;
+  border: none;
 }
 
-/* Mobile adjustments */
-@media (max-width: 768px) {
-  .app {
-    padding-top: 0;
-  }
-  
-  .app-header {
-    padding: 8px;
-    gap: 8px;
-    min-height: 48px;
-  }
-  
-  .app-title {
-    display: none; /* Hide title on mobile to save space */
-  }
-  
-  .header-controls {
-    width: 100%;
-    gap: 8px;
-  }
-
-  .header-controls-left,
-  .header-controls-right {
-    gap: 8px;
-  }
-  
-  .controls {
-    min-height: auto;
-    padding: 8px 5px;
-    padding-bottom: calc(8px + env(safe-area-inset-bottom));
-    gap: 5px;
-    flex-direction: row;
-    overflow-x: auto;
-    overflow-y: hidden;
-  }
-  
-  .controls > * {
-    flex: 1;
-    min-width: 300px;
-  }
-  
-  .harp-mode-toggle {
-    padding: 1px;
-  }
-  
-  .mode-btn {
-    padding: 6px 12px;
-    font-size: 12px;
-  }
+.tab:hover {
+  color: var(--ink);
 }
+
+.tab[aria-selected='true'] {
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.tab[aria-selected='true']::after {
+  content: '';
+  position: absolute;
+  left: 11px;
+  right: 11px;
+  bottom: -1px;
+  height: 2px;
+  background: var(--ink);
+}
+
+.tab:focus-visible {
+  outline-offset: -3px;
+}
+
+.tab-count {
+  font-size: 11px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink-3);
+}
+
+.tool-panel {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  scrollbar-width: thin;
+}
+
+/* ----------------------------------------------------------------- Narrow */
 
 @media (max-width: 480px) {
-  .app-header {
-    padding: 6px;
-    gap: 6px;
-    min-height: 44px;
+  .wide-only {
+    display: none;
   }
-  
-  .controls {
-    min-height: auto;
-    padding: 6px 4px;
-    padding-bottom: calc(6px + env(safe-area-inset-bottom));
-    gap: 4px;
+}
+
+@media (max-width: 720px) {
+  .stage-hint {
+    display: none;
   }
-  
-  .controls > * {
-    min-width: 280px;
+
+  .topbar {
+    gap: var(--space-2);
+    padding: 0 var(--space-2) 0 var(--space-3);
   }
-  
-  .mode-btn {
-    padding: 5px 10px;
-    font-size: 11px;
+}
+
+/* ------------------------------------------------- Phones: strings + sheet */
+
+.app.is-compact .stage {
+  flex: 1;
+  height: auto;
+  min-height: 0;
+}
+
+.app.is-compact .stage-bar {
+  padding: 4px var(--space-3);
+}
+
+.sheet {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  max-height: 74dvh;
+  background: var(--surface);
+  border-top: 1px solid var(--line-strong);
+  border-radius: 10px 10px 0 0;
+  box-shadow: var(--shadow-2);
+  z-index: 50;
+}
+
+.sheet-handle {
+  position: relative;
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  width: 100%;
+  min-height: calc(54px + env(safe-area-inset-bottom));
+  padding: 8px var(--space-4) 0;
+  padding-bottom: env(safe-area-inset-bottom);
+  background: transparent;
+  border: none;
+  color: var(--ink);
+  touch-action: manipulation;
+}
+
+.sheet.is-open .sheet-handle {
+  min-height: 54px;
+  padding-bottom: 0;
+}
+
+.sheet-grip {
+  position: absolute;
+  left: 50%;
+  top: 6px;
+  width: 32px;
+  height: 3px;
+  margin-left: -16px;
+  border-radius: 2px;
+  background: var(--line-strong);
+}
+
+.sheet-title {
+  flex: 1;
+  min-width: 0;
+  text-align: left;
+  font-size: 17px;
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.sheet-action {
+  flex: none;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--ink-2);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.sheet-body {
+  display: none;
+  min-height: 0;
+}
+
+.sheet.is-open .sheet-body {
+  display: flex;
+  flex: 1;
+  height: 62dvh;
+  padding-bottom: env(safe-area-inset-bottom);
+}
+
+/* Landscape phones: there is little height, so give the open sheet most of it */
+@media (pointer: coarse) and (max-height: 520px) {
+  .sheet {
+    max-height: 88dvh;
   }
+
+  .sheet.is-open .sheet-body {
+    height: 72dvh;
+  }
+}
+
+/* A file held over the page: it can be let go anywhere */
+.drop-veil {
+  position: fixed;
+  inset: 0;
+  z-index: 80;
+  display: grid;
+  place-items: center;
+  padding: var(--space-5);
+  pointer-events: none;
+  background: color-mix(in srgb, var(--surface) 86%, transparent);
+}
+
+.drop-veil p {
+  margin: 0;
+  padding: var(--space-6) var(--space-7, 48px);
+  max-width: 46ch;
+  text-align: center;
+  font-family: var(--font-serif);
+  font-size: 20px;
+  color: var(--ink);
+  border: 1px dashed var(--ink);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+}
+
+@media print {
+  .drop-veil {
+    display: none;
+  }
+}
+
+.sheet-body[hidden] {
+  display: none;
 }

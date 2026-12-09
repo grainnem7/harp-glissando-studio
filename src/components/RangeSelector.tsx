@@ -1,60 +1,49 @@
-import './RangeSelector.css'
-import { HarpRange, getRangeDescription } from '../utils/musicTheory'
+import { HarpRange } from '../utils/musicTheory'
 
 interface RangeSelectorProps {
   currentRange: HarpRange
   onRangeChange: (range: HarpRange) => void
+  /** Use a dropdown instead of a row of buttons where space is tight. */
+  compact?: boolean
 }
 
-const ranges: HarpRange[] = ['full', 'upper', 'middle', 'lower', 'compact']
+const RANGES: Array<{ id: HarpRange; label: string; detail: string; short: string }> = [
+  { id: 'full', label: 'All', detail: 'All 47 strings, C1 to G7', short: 'All strings' },
+  { id: 'lower', label: 'Low', detail: 'C1 to B4', short: 'Low: C1–B4' },
+  { id: 'middle', label: 'Middle', detail: 'C2 to B5', short: 'Middle: C2–B5' },
+  { id: 'upper', label: 'High', detail: 'C4 to G7', short: 'High: C4–G7' },
+  { id: 'compact', label: '2 octaves', detail: 'C3 to B4', short: '2 octaves: C3–B4' }
+]
 
-function RangeSelector({ currentRange, onRangeChange }: RangeSelectorProps) {
-  const currentIndex = ranges.indexOf(currentRange)
-  
-  const handlePrevious = () => {
-    if (currentIndex > 0) {
-      onRangeChange(ranges[currentIndex - 1])
-    }
+/** Which part of the pedal harp's range is shown. */
+function RangeSelector({ currentRange, onRangeChange, compact = false }: RangeSelectorProps) {
+  if (compact) {
+    return (
+      <select
+        className="field range-select"
+        value={currentRange}
+        onChange={e => onRangeChange(e.target.value as HarpRange)}
+        aria-label="Strings shown"
+      >
+        {RANGES.map(range => (
+          <option key={range.id} value={range.id}>{range.short}</option>
+        ))}
+      </select>
+    )
   }
-  
-  const handleNext = () => {
-    if (currentIndex < ranges.length - 1) {
-      onRangeChange(ranges[currentIndex + 1])
-    }
-  }
-  
+
   return (
-    <div className="range-selector">
-      <label>String Range:</label>
-      <div className="range-controls">
-        <button 
-          className="range-nav-btn"
-          onClick={handlePrevious}
-          disabled={currentIndex === 0}
-          aria-label="Previous range"
+    <div className="segmented" role="group" aria-label="Strings shown">
+      {RANGES.map(range => (
+        <button
+          key={range.id}
+          aria-pressed={currentRange === range.id}
+          title={range.detail}
+          onClick={() => onRangeChange(range.id)}
         >
-          ←
+          {range.label}
         </button>
-        <select 
-          value={currentRange} 
-          onChange={(e) => onRangeChange(e.target.value as HarpRange)}
-          className="range-dropdown"
-        >
-          {ranges.map(range => (
-            <option key={range} value={range}>
-              {getRangeDescription(range)}
-            </option>
-          ))}
-        </select>
-        <button 
-          className="range-nav-btn"
-          onClick={handleNext}
-          disabled={currentIndex === ranges.length - 1}
-          aria-label="Next range"
-        >
-          →
-        </button>
-      </div>
+      ))}
     </div>
   )
 }

@@ -1,236 +1,574 @@
 /* =================================================================
-   Complete Theme System with CSS Variables
-   Light and Dark Mode Support
+   Harp Lab design system
+
+   Two kinds of surface:
+   - Chrome (bars, panels): cool neutral greys, light or dark by theme.
+   - The instrument (strings and pedal deck): always dark, like an
+     instrument on a stage, so the red C and blue F strings read clearly.
+
+   The interface is monochrome. Selection is shown by inversion (ink on
+   paper becomes paper on ink), changes by a highlighter mark, as a player
+   would mark a part. Colour is otherwise kept for the strings themselves.
    ================================================================= */
 
+/* Flat, natural and sharp signs for running text: three glyphs drawn for this
+   app (scripts/makeAccidentals.py), with strokes heavy enough to stay clear at
+   text sizes, which sit correctly beside a note letter in any text face. */
+@font-face {
+  font-family: 'Harp Lab Accidentals';
+  font-weight: 100 549;
+  font-display: block;
+  src: url('../assets/fonts/accidentals-400.woff2') format('woff2');
+  unicode-range: U+266D-266F;
+}
+
+@font-face {
+  font-family: 'Harp Lab Accidentals';
+  font-weight: 550 900;
+  font-display: block;
+  src: url('../assets/fonts/accidentals-700.woff2') format('woff2');
+  unicode-range: U+266D-266F;
+}
+
+/* Clefs and note heads for the staves */
+@font-face {
+  font-family: 'Harp Lab Music';
+  font-style: normal;
+  font-weight: 400;
+  font-display: block;
+  src: url('../../node_modules/@fontsource/noto-music/files/noto-music-music-400-normal.woff2') format('woff2');
+  unicode-range: U+1D100-1D1FF;
+}
+
 :root {
-  /* Typography & Layout */
-  --font-sans: ui-sans-serif, system-ui, 'Segoe UI', Roboto, Helvetica, Arial, 'Apple Color Emoji', 'Segoe UI Emoji';
+  --font-sans: 'Harp Lab Accidentals', 'IBM Plex Sans', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  /* Musical names (keys, pedal letters, note names) are set in a serif, as in printed music */
+  --font-serif: 'Harp Lab Accidentals', 'Source Serif 4', 'Iowan Old Style', Georgia, serif;
+  --font-music: 'Harp Lab Music', 'Noto Music', 'Bravura Text', 'Segoe UI Symbol', 'Apple Symbols', serif;
+
+  --radius-sm: 3px;
   --radius: 4px;
-  --radius-lg: 8px;
-  --radius-xl: 12px;
-  --transition: all 0.2s ease;
+  --radius-lg: 6px;
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 24px;
+  --space-6: 32px;
+  --transition: 0.12s ease;
 
-  /* =============================================
-     LIGHT MODE PALETTE (DEFAULT)
-     ============================================= */
+  /* Chrome, light */
+  --paper: #f3f4f6;
+  --surface: #ffffff;
+  --surface-2: #eceef1;
+  --ink: #14161a;
+  --ink-2: #4a505c;
+  /* The faintest ink still has to be read: section labels, the seconds beside a change. 5:1 on white. */
+  --ink-3: #666c7a;
+  --line: #e0e3e8;
+  --line-strong: #c3c8d0;
 
-  /* Core backgrounds */
-  --bg: #ffffff;
-  --bg-panel: #f6f7f9;
-  --bg-gradient: linear-gradient(135deg, #f8f8fb 0%, #e9ebf1 100%);
+  /* Selection by inversion */
+  --select: #14161a;
+  --on-select: #ffffff;
 
-  /* Text colors */
-  --text: #0b0c0d;
-  --muted: #5b6066;
+  /* Highlighter: something changed here */
+  --mark: #ffe27a;
+  --mark-ink: #14161a;
 
-  /* Borders */
-  --border: #d9dee3;
+  --good: #17794c;
+  --warn: #9a6100;
+  --bad: #b42318;
+  --focus-ring: #2f6fed;
 
-  /* Buttons */
-  --button-bg: #e9ecf1;
-  --button-text: #0b0c0d;
-  --button-hover: #d0d4db;
-  --hover-bg: rgba(0, 0, 0, 0.04);
+  /* Staves are always ink on paper */
+  --score-paper: #ffffff;
+  --score-ink: #14161a;
+  --score-line: #5b6170;
 
-  /* Active/focus states */
-  --active: #0b6bfd;
-  --focus: 0 0 0 3px rgba(11, 107, 253, 0.4);
+  /* The instrument */
+  --stage: #0d1015;
+  --stage-2: #151a22;
+  --deck: #171c25;
+  --string-c: #e5483f;
+  --string-f: #5f84ee;
+  --string-gut: #efe8d8;
+  --string-wire: #c79463;
+  --wood: #5d452b;
+  --wood-shadow: #1b1611;
+  --wood-edge: #b3925f;
 
-  /* Harp string colors - Enhanced contrast for light mode */
-  --string-c: #d12a2a;      /* C strings - red */
-  --string-f: #142b73;      /* F strings - navy */
-  --string-default: #555555; /* Other strings - darker for better visibility */
-  --string-disabled: #aaaaaa; /* Disabled strings */
-
-  /* Pedal diagram specific */
-  --pedal-track: #e9ecf1;
-  --pedal-thumb: #3c3f44;
-  --pedal-label: var(--muted);
-  --pedal-active: #9c6ade;
-  --pedal-active-shadow: rgba(156, 106, 222, 0.3);
-  --pedal-indicator: rgba(0, 0, 0, 0.5);
-  --pedal-bg: rgba(0, 0, 0, 0.03);
-  --pedal-hover: radial-gradient(ellipse at center, rgba(0, 0, 0, 0.08) 0%, transparent 70%);
-  --pedal-marker-bg: rgba(0, 0, 0, 0.25);
-
-  /* Header specific */
-  --header-bg: rgba(255, 255, 255, 0.95);
-  --header-border: rgba(0, 0, 0, 0.1);
-
-  /* Control panel */
-  --control-bg: rgba(255, 255, 255, 0.9);
-
-  /* Toggle switch */
-  --toggle-bg: rgba(0, 0, 0, 0.2);
-  --toggle-border: rgba(0, 0, 0, 0.3);
-  --toggle-active: #9c6ade;
-  --toggle-thumb: white;
-
-  /* Scrollbar */
-  --scrollbar-track: #e9ecf1;
-  --scrollbar-thumb: #c8cbd0;
-  --scrollbar-thumb-hover: #a8b0ba;
-
-  /* Shadows */
-  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.05);
-  --shadow-md: 0 4px 6px rgba(0, 0, 0, 0.1);
-  --shadow-lg: 0 10px 30px rgba(0, 0, 0, 0.15);
-
-  /* Modal/overlay */
-  --overlay-bg: rgba(255, 255, 255, 0.98);
-
-  /* Staff and notation */
-  --staff-bg: #ffffff;        /* White background for staff */
-  --staff-lines: #000000;     /* Black staff lines for maximum visibility */
-  --note: #000000;            /* Black notes for maximum visibility */
-  --note-accent: #000000;     /* Black for accented notes */
-  --note-disabled: #888888;   /* Grey for disabled notes */
+  --shadow-1: 0 1px 2px rgba(20, 22, 26, 0.06);
+  --shadow-2: 0 12px 32px rgba(20, 22, 26, 0.16);
+  color-scheme: light;
 }
 
-/* =============================================
-   DARK MODE PALETTE
-   ============================================= */
-html[data-theme="dark"] {
-  /* Core backgrounds */
-  --bg: #0f1115;
-  --bg-panel: #171a21;
-  --bg-gradient: linear-gradient(135deg, #1a1a2e 0%, #0f0f1e 100%);
+:root[data-theme='dark'] {
+  --paper: #111316;
+  --surface: #181a1e;
+  --surface-2: #22252b;
+  --ink: #eceef1;
+  --ink-2: #a5aab6;
+  --ink-3: #8a909e;
+  --line: #2a2d34;
+  --line-strong: #3b3f49;
 
-  /* Text colors */
-  --text: #f2f4f8;
-  --muted: #a8b0ba;
+  --select: #eceef1;
+  --on-select: #111316;
 
-  /* Borders */
-  --border: #2a2f38;
+  --mark: #f3c94f;
+  --mark-ink: #14161a;
 
-  /* Buttons */
-  --button-bg: #222733;
-  --button-text: #f2f4f8;
-  --button-hover: #333845;
-  --hover-bg: rgba(255, 255, 255, 0.05);
+  --good: #5ecb93;
+  --warn: #e7b04e;
+  --bad: #f38a80;
+  --focus-ring: #7aa6ff;
 
-  /* Active/focus states */
-  --active: #4ea3ff;
-  --focus: 0 0 0 3px rgba(78, 163, 255, 0.4);
+  --score-paper: #e9e7e1;
 
-  /* Harp string colors for dark mode */
-  --string-c: #ff6666;       /* C strings - lighter red */
-  --string-f: #6b85ff;       /* F strings - lighter blue */
-  --string-default: #cfd5dd; /* Other strings */
-  --string-disabled: #5a5f68;
-
-  /* Pedal diagram specific for dark mode */
-  --pedal-track: #1c2230;
-  --pedal-thumb: #dce3ee;
-  --pedal-label: var(--muted);
-  --pedal-active: #9c6ade;
-  --pedal-active-shadow: rgba(156, 106, 222, 0.5);
-  --pedal-indicator: rgba(255, 255, 255, 0.5);
-  --pedal-bg: rgba(255, 255, 255, 0.03);
-  --pedal-hover: radial-gradient(ellipse at center, rgba(255, 255, 255, 0.08) 0%, transparent 70%);
-  --pedal-marker-bg: rgba(255, 255, 255, 0.25);
-
-  /* Header specific for dark */
-  --header-bg: rgba(0, 0, 0, 0.6);
-  --header-border: rgba(255, 255, 255, 0.1);
-
-  /* Control panel for dark */
-  --control-bg: rgba(0, 0, 0, 0.4);
-
-  /* Toggle switch for dark */
-  --toggle-bg: rgba(255, 255, 255, 0.2);
-  --toggle-border: rgba(255, 255, 255, 0.3);
-  --toggle-active: #9c6ade;
-  --toggle-thumb: white;
-
-  /* Scrollbar for dark */
-  --scrollbar-track: #222733;
-  --scrollbar-thumb: #3c3f44;
-  --scrollbar-thumb-hover: #5a5f68;
-
-  /* Shadows for dark */
-  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.2);
-  --shadow-md: 0 4px 6px rgba(0, 0, 0, 0.4);
-  --shadow-lg: 0 10px 30px rgba(0, 0, 0, 0.8);
-
-  /* Modal/overlay for dark */
-  --overlay-bg: rgba(15, 17, 21, 0.98);
-
-  /* Staff and notation for dark mode */
-  --staff-bg: #0f1115;        /* Dark background for staff */
-  --staff-lines: #f2f4f8;     /* White staff lines to match notes */
-  --note: #f2f4f8;            /* White notes for readability */
-  --note-accent: #ffffff;     /* White for accented notes */
-  --note-disabled: #666666;   /* Grey for disabled notes */
+  --shadow-1: 0 1px 2px rgba(0, 0, 0, 0.4);
+  --shadow-2: 0 14px 36px rgba(0, 0, 0, 0.6);
+  color-scheme: dark;
 }
 
-/* =============================================
-   GLOBAL STYLES
-   ============================================= */
-
-/* Smooth transition for theme changes - excluding canvases */
-*:not(canvas) {
-  transition: background-color 0.3s ease,
-              color 0.3s ease,
-              border-color 0.3s ease,
-              box-shadow 0.3s ease;
+/* Everything placed on the instrument takes its colours from here, whatever the theme */
+.on-instrument {
+  --surface: #1d232e;
+  --surface-2: #262d3a;
+  --ink: #eef0f3;
+  --ink-2: #a9b0bd;
+  --ink-3: #8b93a2;
+  --line: #2b3340;
+  --line-strong: #3c4656;
+  --select: #eef0f3;
+  --on-select: #10131a;
+  --mark: #f3c94f;
+  --focus-ring: #7aa6ff;
+  color: var(--ink);
+  color-scheme: dark;
 }
 
-/* Prevent transition on page load */
-html.no-transition * {
-  transition: none !important;
+/* Names used by older component styles */
+:root {
+  --bg: var(--paper);
+  --bg-panel: var(--surface-2);
+  --bg-gradient: var(--paper);
+  --text: var(--ink);
+  --muted: var(--ink-2);
+  --border: var(--line);
+  --active: var(--ink-2);
+  --string-default: var(--ink-3);
 }
 
-/* Base body styles */
+/* ---------------------------------------------------------------- Base */
+
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  width: 100%;
+  height: 100%;
+}
+
 body {
-  background: var(--bg);
-  color: var(--text);
   font-family: var(--font-sans);
+  font-size: 13px;
+  line-height: 1.45;
+  color: var(--ink);
+  background: var(--paper);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
+  overflow: hidden;
+  overscroll-behavior: none;
 }
 
-/* Scrollbar styles */
-::-webkit-scrollbar {
-  width: 8px;
-  height: 8px;
+button,
+input,
+select,
+textarea {
+  font: inherit;
+  color: inherit;
 }
 
-::-webkit-scrollbar-track {
-  background: var(--scrollbar-track);
-  border-radius: 4px;
+button {
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
 }
 
-::-webkit-scrollbar-thumb {
-  background: var(--scrollbar-thumb);
-  border-radius: 4px;
-}
-
-::-webkit-scrollbar-thumb:hover {
-  background: var(--scrollbar-thumb-hover);
-}
-
-/* Focus visible styles */
-:focus-visible {
+:focus {
   outline: none;
-  box-shadow: var(--focus);
 }
 
-/* Selection styles */
-::selection {
-  background-color: var(--active);
-  color: white;
+:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 1px;
 }
 
-/* Disabled state */
-:disabled {
-  opacity: 0.5;
-  cursor: not-allowed;
+h1,
+h2,
+h3,
+h4 {
+  font-weight: 600;
+  line-height: 1.2;
 }
 
-/* Print styles */
-@media print {
-  :root {
-    --bg: white;
-    --text: black;
+a {
+  color: inherit;
+  text-underline-offset: 2px;
+}
+
+/* ---------------------------------------------------------- Primitives */
+
+/* Musical names: note letters, keys, pedal settings */
+.note-text {
+  font-family: var(--font-serif);
+  font-variant-numeric: lining-nums tabular-nums;
+  letter-spacing: 0.01em;
+}
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 28px;
+  padding: 0 10px;
+  font-size: 13px;
+  font-weight: 500;
+  white-space: nowrap;
+  color: var(--ink);
+  background: var(--surface);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius);
+  transition: background var(--transition), border-color var(--transition), color var(--transition);
+}
+
+.btn:hover:not(:disabled) {
+  border-color: var(--ink-2);
+}
+
+.btn:active:not(:disabled) {
+  background: var(--surface-2);
+}
+
+.btn:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.btn-primary {
+  color: var(--on-select);
+  background: var(--select);
+  border-color: var(--select);
+}
+
+.btn-primary:hover:not(:disabled) {
+  opacity: 0.88;
+}
+
+.btn-primary:active:not(:disabled) {
+  background: var(--select);
+  opacity: 0.76;
+}
+
+.btn-ghost {
+  background: transparent;
+  border-color: transparent;
+  color: var(--ink-2);
+}
+
+.btn-ghost:hover:not(:disabled) {
+  color: var(--ink);
+  background: var(--surface-2);
+  border-color: transparent;
+}
+
+.btn-sm {
+  min-height: 24px;
+  padding: 0 8px;
+  font-size: 12px;
+}
+
+.btn-icon {
+  width: 28px;
+  padding: 0;
+}
+
+.btn-sm.btn-icon {
+  width: 24px;
+}
+
+.btn svg {
+  flex: none;
+}
+
+/* A row of mutually exclusive choices; the chosen one is inverted */
+.segmented {
+  display: inline-flex;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius);
+  overflow: hidden;
+  background: var(--surface);
+}
+
+.segmented button {
+  min-height: 26px;
+  padding: 0 11px;
+  font-size: 13px;
+  font-weight: 500;
+  white-space: nowrap;
+  color: var(--ink-2);
+  background: transparent;
+  border: none;
+  border-left: 1px solid var(--line);
+  transition: background var(--transition), color var(--transition);
+}
+
+.segmented button:first-child {
+  border-left: none;
+}
+
+.segmented button:hover {
+  color: var(--ink);
+  background: var(--surface-2);
+}
+
+.segmented button[aria-pressed='true'],
+.segmented button[aria-checked='true'] {
+  color: var(--on-select);
+  background: var(--select);
+  border-left-color: var(--select);
+}
+
+.segmented button:focus-visible {
+  outline-offset: -2px;
+}
+
+.field {
+  width: 100%;
+  min-height: 28px;
+  padding: 0 8px;
+  font-size: 13px;
+  color: var(--ink);
+  background: var(--surface);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius);
+}
+
+.field:hover {
+  border-color: var(--ink-3);
+}
+
+.field::placeholder {
+  color: var(--ink-3);
+}
+
+select.field {
+  padding-right: 4px;
+}
+
+/* A field that looks like plain text until it is used */
+.field-quiet {
+  background: transparent;
+  border-color: transparent;
+  padding: 0 6px;
+  margin-left: -6px;
+}
+
+.field-quiet:hover {
+  border-color: var(--line);
+}
+
+.field-quiet:focus {
+  background: var(--surface);
+  border-color: var(--line-strong);
+}
+
+.label {
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--ink-3);
+}
+
+.muted {
+  color: var(--ink-2);
+}
+
+/* Highlighter: marks what changes, as on a player's part */
+.mark {
+  padding: 0 3px;
+  margin: 0 -1px;
+  color: var(--mark-ink);
+  background: var(--mark);
+  border-radius: 2px;
+  box-decoration-break: clone;
+  -webkit-box-decoration-break: clone;
+}
+
+/* A short verdict: a dot and a few words */
+.status {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--ink-2);
+  white-space: nowrap;
+}
+
+.status::before {
+  content: '';
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--ink-3);
+}
+
+.status-good {
+  color: var(--good);
+}
+
+.status-good::before {
+  background: var(--good);
+}
+
+.status-warn {
+  color: var(--warn);
+}
+
+.status-warn::before {
+  background: var(--warn);
+}
+
+.status-bad {
+  color: var(--bad);
+}
+
+.status-bad::before {
+  background: var(--bad);
+}
+
+/* A note in the margin: a rule down the left, no box */
+.callout {
+  padding: 2px 0 2px 12px;
+  font-size: 13px;
+  color: var(--ink-2);
+  border-left: 2px solid var(--line-strong);
+}
+
+.callout strong {
+  display: block;
+  color: var(--ink);
+}
+
+.callout-good {
+  border-left-color: var(--good);
+}
+
+.callout-warn {
+  border-left-color: var(--warn);
+}
+
+.callout-bad {
+  border-left-color: var(--bad);
+}
+
+kbd {
+  display: inline-block;
+  min-width: 18px;
+  padding: 0 4px;
+  font-family: var(--font-sans);
+  font-size: 11px;
+  font-weight: 500;
+  line-height: 16px;
+  text-align: center;
+  color: var(--ink-2);
+  background: var(--surface);
+  border: 1px solid var(--line-strong);
+  border-bottom-width: 2px;
+  border-radius: 3px;
+}
+
+/* A button that is really a label round a hidden file input shows the keyboard's place as any button does */
+label.btn:has(input:focus-visible),
+.dropzone:has(input:focus-visible) {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+@media (pointer: coarse) {
+  body {
+    font-size: 15px;
+  }
+
+  .btn {
+    min-height: 40px;
+    padding: 0 14px;
+    font-size: 15px;
+  }
+
+  .btn-sm {
+    min-height: 34px;
+    padding: 0 10px;
+    font-size: 14px;
+  }
+
+  .btn-icon {
+    width: 40px;
+  }
+
+  .btn-sm.btn-icon {
+    width: 34px;
+  }
+
+  .segmented button {
+    min-height: 36px;
+    font-size: 15px;
+  }
+
+  .field {
+    min-height: 40px;
+    font-size: 16px; /* stops iOS zooming into focused inputs */
+  }
+
+  /* Small things that are pressed: room for a fingertip */
+  .check {
+    min-height: 34px;
+  }
+
+  .check input {
+    width: 20px;
+    height: 20px;
+  }
+
+  .place {
+    padding-block: 6px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
   }
 }

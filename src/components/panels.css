@@ -1,0 +1,1055 @@
+/* Tools: chart, finder, checker, guide */
+
+.panel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  padding: var(--space-4) var(--space-5) var(--space-6);
+}
+
+.panel-head {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.panel-intro {
+  font-size: 13px;
+  color: var(--ink-2);
+  max-width: 56ch;
+}
+
+.panel-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.panel-actions-end {
+  margin-left: auto;
+  display: flex;
+}
+
+.panel .flash:empty {
+  display: none;
+}
+
+/* ------------------------------------------------------------------ Chart */
+
+.plan-title-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.plan-title {
+  flex: 1;
+  min-width: 0;
+  min-height: 34px;
+  font-size: 20px;
+  font-weight: 600;
+}
+
+.empty {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  font-size: 13px;
+  max-width: 52ch;
+}
+
+.empty-title {
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.empty-steps {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding-left: 1.3em;
+  color: var(--ink-2);
+}
+
+.empty-steps strong,
+.empty strong,
+.empty em {
+  color: var(--ink);
+  font-style: normal;
+  font-weight: 600;
+}
+
+/* Steps hang from a line down the left, like cues in a cue list. What has to
+   change sits on the line between two steps: that is when it happens. */
+.steps {
+  --gutter: 30px;
+  list-style: none;
+  position: relative;
+}
+
+.steps::before {
+  content: '';
+  position: absolute;
+  left: 9px;
+  top: 12px;
+  bottom: 12px;
+  width: 1px;
+  background: var(--line-strong);
+}
+
+.step-body {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-2) 0 var(--space-3) var(--gutter);
+}
+
+.step-marker {
+  position: absolute;
+  left: 0;
+  top: 11px;
+  width: 19px;
+  height: 19px;
+  display: grid;
+  place-items: center;
+  font-size: 11px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink-2);
+  background: var(--surface);
+  border: 1px solid var(--line-strong);
+  border-radius: 50%;
+}
+
+.step.is-current .step-marker {
+  color: var(--on-select);
+  background: var(--select);
+  border-color: var(--select);
+}
+
+.step-head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 28px;
+}
+
+.step-label {
+  flex: 1;
+  min-width: 0;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.step-now {
+  flex: none;
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--ink-3);
+}
+
+.step-tools {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 2px;
+}
+
+/* Reorder and delete stay out of the way until the step is in use */
+.step-tools .btn-icon {
+  opacity: 0;
+  transition: opacity var(--transition);
+}
+
+.step:hover .step-tools .btn-icon,
+.step:focus-within .step-tools .btn-icon {
+  opacity: 1;
+}
+
+.step-tools .btn-icon:disabled {
+  opacity: 0;
+}
+
+.step:hover .step-tools .btn-icon:disabled,
+.step:focus-within .step-tools .btn-icon:disabled {
+  opacity: 0.3;
+}
+
+@media (hover: none) {
+  .step-tools .btn-icon {
+    opacity: 1;
+  }
+
+  .step-tools .btn-icon:disabled {
+    opacity: 0.3;
+  }
+}
+
+.step-setting {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  flex-wrap: wrap;
+}
+
+.step-setting code,
+.result-text code {
+  font-size: 15px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.step-setting strong {
+  font-size: 15px;
+}
+
+/* Between two steps: what moves */
+.step-change {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px var(--space-3);
+  margin: 2px 0 2px var(--gutter);
+  padding: 7px 10px;
+  background: var(--surface-2);
+  border-radius: var(--radius);
+}
+
+.moves {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 4px var(--space-3);
+}
+
+.moves-foot {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 5px;
+}
+
+.moves .mark {
+  font-size: 15px;
+  font-weight: 600;
+  padding: 0 4px;
+}
+
+.step-advice {
+  flex-basis: 100%;
+  font-size: 12px;
+  color: var(--ink-2);
+}
+
+.step-notes {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-2);
+}
+
+.step-notes-toggle {
+  display: inline-flex;
+  align-items: baseline;
+  gap: var(--space-2);
+  padding: 2px 6px;
+  margin-left: -6px;
+  font-size: 13px;
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: var(--radius);
+}
+
+.step-notes-toggle:hover,
+.step-notes-toggle[aria-expanded='true'] {
+  border-color: var(--line-strong);
+}
+
+.step-notes-toggle .note-text {
+  font-size: 14px;
+}
+
+.step-stave {
+  align-self: flex-start;
+  flex: none;
+  max-width: 100%;
+  overflow-x: auto;
+  box-shadow: none;
+  border: 1px solid var(--line);
+}
+
+.step-stave .staff {
+  margin: 0;
+}
+
+/* ------------------------------------------------------------------- Menu */
+
+.menu {
+  position: relative;
+  flex: none;
+}
+
+.menu-list {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 4px);
+  z-index: 60;
+  min-width: 230px;
+  max-height: 320px;
+  overflow-y: auto;
+  padding: 4px;
+  background: var(--surface);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-2);
+}
+
+.menu-heading {
+  padding: 6px 8px 2px;
+}
+
+.menu-item {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-3);
+  width: 100%;
+  padding: 6px 8px;
+  font-size: 13px;
+  text-align: left;
+  color: var(--ink);
+  background: transparent;
+  border: none;
+  border-radius: var(--radius-sm);
+}
+
+.menu-item:hover,
+.menu-item:focus-visible {
+  background: var(--surface-2);
+}
+
+.menu-item-title {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 500;
+}
+
+.menu-item .muted {
+  flex: none;
+  font-size: 12px;
+}
+
+.menu-item-danger {
+  color: var(--bad);
+}
+
+.menu-rule {
+  height: 1px;
+  margin: 4px 0;
+  background: var(--line);
+}
+
+/* ---------------------------------------------------- Finder and checker */
+
+.finder-pickers {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+  gap: var(--space-2);
+}
+
+.result-summary {
+  font-size: 13px;
+  color: var(--ink-2);
+}
+
+.result-summary strong {
+  color: var(--ink);
+  font-weight: 600;
+}
+
+/* Results are rows, ruled off from one another */
+.results {
+  list-style: none;
+  border-top: 1px solid var(--line);
+}
+
+.result {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-3) 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.result-main {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-width: 0;
+}
+
+.result-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.result-text strong {
+  font-size: 15px;
+}
+
+.result-notes {
+  font-size: 13px;
+  color: var(--ink-2);
+}
+
+.result-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.result-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px var(--space-3);
+}
+
+.result-meta .status {
+  white-space: normal;
+}
+
+.result-actions {
+  display: flex;
+  gap: 4px;
+  margin-left: auto;
+}
+
+/* One octave of piano keys for choosing notes */
+.keyboard {
+  position: relative;
+  height: 96px;
+  max-width: 340px;
+  width: 100%;
+  user-select: none;
+}
+
+.keyboard-small {
+  height: 60px;
+  max-width: 240px;
+}
+
+.key {
+  position: absolute;
+  top: 0;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  padding-bottom: 5px;
+  font-size: 11px;
+  font-weight: 500;
+  border: 1px solid #8d93a0;
+  transition: background var(--transition);
+}
+
+.key-white {
+  width: calc(100% / 7 + 1px);
+  height: 100%;
+  color: #4a505c;
+  background: #fdfdfd;
+  border-radius: 0 0 3px 3px;
+}
+
+.key-white:hover {
+  background: #eceef1;
+}
+
+.key-black {
+  width: calc(100% / 7 * 0.6);
+  height: 61%;
+  z-index: 1;
+  background: #1d2026;
+  border-color: #1d2026;
+  border-radius: 0 0 3px 3px;
+}
+
+.key-black:hover {
+  background: #3a3f4a;
+}
+
+/* A chosen note is marked with the highlighter, on white and black keys alike */
+.key[aria-pressed='true'] {
+  color: var(--mark-ink);
+  background: var(--mark);
+}
+
+.key-black[aria-pressed='true'] {
+  border-color: #1d2026;
+  box-shadow: inset 0 0 0 1px #1d2026;
+}
+
+.key:focus-visible {
+  z-index: 2;
+}
+
+.keyboard-small .key span {
+  display: none;
+}
+
+.checker-status {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.btn[aria-pressed='true'] {
+  color: var(--on-select);
+  background: var(--select);
+  border-color: var(--select);
+}
+
+/* ------------------------------------------------------------------ Guide */
+
+.guide {
+  gap: 0;
+}
+
+.guide .panel-head {
+  margin-bottom: var(--space-3);
+}
+
+.topic {
+  border-top: 1px solid var(--line);
+}
+
+.topic:last-of-type {
+  border-bottom: 1px solid var(--line);
+}
+
+.topic summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 11px 0;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  list-style: none;
+}
+
+.topic summary::-webkit-details-marker {
+  display: none;
+}
+
+.topic summary::after {
+  content: '+';
+  font-size: 16px;
+  font-weight: 400;
+  color: var(--ink-3);
+}
+
+.topic[open] summary::after {
+  content: '–';
+}
+
+.topic-body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: 0 0 var(--space-4);
+  font-size: 13.5px;
+  line-height: 1.55;
+  color: var(--ink-2);
+  max-width: 60ch;
+}
+
+.topic-body strong,
+.topic-body em {
+  color: var(--ink);
+}
+
+.topic-body em {
+  font-style: normal;
+  font-weight: 600;
+}
+
+.shortcuts {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 6px var(--space-3);
+  align-items: baseline;
+}
+
+.shortcuts dt {
+  white-space: nowrap;
+}
+
+.credits {
+  margin-top: var(--space-5);
+  font-size: 12px;
+  color: var(--ink-3);
+  max-width: 60ch;
+}
+
+@media (max-width: 520px) {
+  .panel {
+    padding: var(--space-4) var(--space-4) var(--space-5);
+  }
+}
+
+/* ------------------------------------------------------------------ Score */
+
+.dropzone {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-6) var(--space-5);
+  text-align: center;
+  font-size: 13px;
+  border: 1px dashed var(--line-strong);
+  border-radius: var(--radius-lg);
+  cursor: pointer;
+  transition: background var(--transition), border-color var(--transition);
+}
+
+.dropzone:hover,
+.dropzone.is-over,
+.dropzone:focus-within {
+  border-color: var(--ink);
+  background: var(--surface-2);
+}
+
+.dropzone-title {
+  font-size: 14px;
+  font-weight: 600;
+}
+
+/* A place in the part, in a finding: pressing it plays from there */
+.place {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  text-decoration: underline;
+  text-decoration-style: dotted;
+  text-decoration-color: color-mix(in srgb, currentColor 45%, transparent);
+  text-underline-offset: 3px;
+}
+
+.place:hover {
+  text-decoration-style: solid;
+  text-decoration-color: currentColor;
+}
+
+.playing-at {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Play and stop: a control of fixed width, so that nothing beside it moves when the part starts */
+.transport {
+  justify-content: flex-start;
+  gap: 8px;
+  min-width: 104px;
+  white-space: nowrap;
+}
+
+.transport-sign {
+  flex: none;
+  width: 0;
+  height: 0;
+  border-style: solid;
+  border-width: 5px 0 5px 8px;
+  border-color: transparent transparent transparent currentColor;
+}
+
+.transport.is-playing .transport-sign {
+  width: 9px;
+  height: 9px;
+  border: 0;
+  background: currentColor;
+}
+
+.score-example {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  margin: 0;
+  font-size: 13px;
+}
+
+.score-example .btn {
+  flex: none;
+}
+
+.score-privacy {
+  font-size: 12px;
+}
+
+.score-file {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.score-file-name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 14px;
+}
+
+.score-settings {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-4);
+}
+
+.score-setting {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: 12px;
+}
+
+.score-setting .field {
+  width: auto;
+  max-width: 200px;
+}
+
+.score-setting .score-tempo {
+  width: 64px;
+}
+
+.verdict strong {
+  font-size: 15px;
+}
+
+.score-options {
+  font-size: 13px;
+}
+
+.score-options summary {
+  color: var(--ink-2);
+  cursor: pointer;
+}
+
+.score-options summary:hover {
+  color: var(--ink);
+}
+
+.score-options-body {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-2);
+  padding: var(--space-3) 0 0 var(--space-3);
+}
+
+.score-options-body .check {
+  font-size: 13px;
+  white-space: normal;
+}
+
+.score-section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--line);
+}
+
+.issues {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.issue {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: 13px;
+  color: var(--ink-2);
+}
+
+/* A figure in the Guide: a diagram or a scrap of manuscript, set off from the text */
+.guide-figure {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  margin: var(--space-2) 0 var(--space-3);
+}
+
+.guide-figure-score {
+  display: inline-block;
+  padding: 6px 10px 2px;
+  background: var(--score-paper);
+  border: 1px solid var(--line);
+  border-radius: 2px;
+}
+
+.issue-head {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-2);
+}
+
+.issue-title {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.issue-count {
+  font-size: 12px;
+  color: var(--ink-3);
+  font-variant-numeric: tabular-nums;
+}
+
+/* The severity is a rule down the side of the finding, so the eye finds the serious ones first */
+.issue {
+  padding-left: var(--space-3);
+  border-left: 2px solid var(--line-strong);
+}
+
+.issue-problem {
+  border-left-color: var(--bad);
+}
+
+.issue-warning {
+  border-left-color: var(--warn);
+}
+
+.issue .status {
+  white-space: normal;
+  align-items: baseline;
+}
+
+.issue .status::before {
+  display: none;
+}
+
+.issue .status::before {
+  flex: none;
+  transform: translateY(-1px);
+}
+
+.issue p {
+  padding-left: 0;
+}
+
+/* One line per place the pedals are needed */
+.score-section-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+/* A row of the list: where, what moves, and the means of setting the harp so. The last column is of
+   one width in every row, so that the feet line up down the list. */
+.score-step {
+  display: grid;
+  grid-template-columns: 96px minmax(0, 1fr) 70px;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 30px;
+  padding-left: 8px;
+  border-left: 2px solid transparent;
+}
+
+.score-step > .btn {
+  justify-self: end;
+}
+
+/* A row that asks something hard of the harpist says so at its edge, as the findings above do */
+.score-step.is-bad {
+  border-left-color: var(--bad);
+}
+
+.score-step.is-warn {
+  border-left-color: var(--warn);
+}
+
+/* Where the playing has got to */
+.score-step.is-current {
+  background: var(--surface-2);
+}
+
+.score-step-head {
+  min-height: 0;
+  margin-bottom: -4px;
+}
+
+/* The two feet side by side, left and right as they are at the harp */
+.feet {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4px var(--space-3);
+  width: 100%;
+  align-items: start;
+}
+
+.foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 3px 10px;
+  min-width: 0;
+}
+
+.feet .mark {
+  font-size: 15px;
+  font-weight: 600;
+  padding: 0 4px;
+}
+
+.score-step-label {
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.score-step-body {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-3);
+  min-width: 0;
+}
+
+.score-step-body code {
+  font-size: 14px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.timed-change {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 5px;
+}
+
+.timed-seconds {
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink-3);
+}
+
+.timed-change .status {
+  font-variant-numeric: tabular-nums;
+}
+
+.score-footnote {
+  font-size: 12px;
+}
+
+.respellings {
+  list-style: none;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+  gap: 2px var(--space-4);
+  font-size: 13px;
+}
+
+.respellings li {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+/* The same part on each lever tuning */
+.tunings {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+
+.tunings th,
+.tunings td {
+  padding: 5px var(--space-3) 5px 0;
+  text-align: left;
+  font-variant-numeric: tabular-nums;
+  border-bottom: 1px solid var(--line);
+}
+
+.tunings thead th {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--ink-3);
+}
+
+.tunings tbody th {
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.tunings td:last-child {
+  padding-right: 0;
+  text-align: right;
+}
+
+/* The harp's own tuning is marked at the edge of its row, without pushing its name out of line with the rest */
+.tunings tbody th {
+  padding-left: var(--space-2);
+  box-shadow: inset 2px 0 0 transparent;
+}
+
+.tunings .is-current th {
+  box-shadow: inset 2px 0 0 var(--ink);
+}
+
+.tunings thead th:first-child {
+  padding-left: var(--space-2);
+}
+
+.tunings td:last-child,
+.tunings th:last-child {
+  padding-right: 0;
+  text-align: right;
+  white-space: nowrap;
+}
+
+/* The narrowest phones: the pace buttons and the table give up a little padding instead of running off the side */
+@media (max-width: 350px) {
+  .score-setting .segmented button {
+    padding-inline: 7px;
+  }
+
+  .tunings th,
+  .tunings td {
+    padding-right: var(--space-2);
+  }
+
+  .tunings td:last-child,
+  .tunings th:last-child {
+    white-space: normal;
+  }
+
+  .tunings .btn {
+    padding-inline: 2px;
+  }
+}
+
+.checklist {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding-left: 1.2em;
+}

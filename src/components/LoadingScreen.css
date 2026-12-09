@@ -1,106 +1,80 @@
+/* The opening screen: the instrument waiting on a dark stage */
+
 .loading-screen {
   position: fixed;
-  top: 0;
-  left: 0;
-  width: 100%;
-  height: 100%;
-  background: var(--bg-gradient);
+  inset: 0;
+  z-index: 20000;
   display: flex;
   align-items: center;
   justify-content: center;
-  z-index: 20000;
-  color: var(--text);
+  color: #eef0f3;
+  background: radial-gradient(ellipse at 50% 40%, #1a2029, #0d1015 70%);
 }
 
 .loading-content {
   text-align: center;
-  max-width: 300px;
-  padding: 20px;
+  max-width: 320px;
+  padding: 24px;
 }
 
 .harp-icon {
-  margin-bottom: 20px;
+  margin-bottom: 28px;
 }
 
 .harp-strings {
   display: flex;
   justify-content: center;
-  gap: 8px;
-  height: 80px;
-  align-items: flex-end;
-  margin-bottom: 20px;
+  align-items: flex-start;
+  gap: 11px;
+  height: 96px;
 }
 
 .loading-string {
-  width: 3px;
-  height: 60px;
-  background: var(--string-default);
-  border-radius: 2px;
-  animation: string-pulse 1.5s ease-in-out infinite;
+  width: 2px;
+  border-radius: 1px;
+  background: #efe8d8;
+  transform-origin: top;
+  animation: string-sway 1.8s ease-in-out infinite;
 }
 
-.loading-string:nth-child(1) { background: var(--string-c); }
-.loading-string:nth-child(4) { background: var(--string-f); }
+.loading-string:nth-child(1) { height: 96px; background: #e5483f; }
+.loading-string:nth-child(2) { height: 88px; }
+.loading-string:nth-child(3) { height: 80px; }
+.loading-string:nth-child(4) { height: 72px; background: #5f84ee; }
+.loading-string:nth-child(5) { height: 64px; }
+.loading-string:nth-child(6) { height: 56px; }
+.loading-string:nth-child(7) { height: 48px; }
 
-@keyframes string-pulse {
-  0%, 100% { 
-    transform: scaleY(1);
-    opacity: 0.6;
-  }
-  50% { 
-    transform: scaleY(1.2);
-    opacity: 1;
-  }
+@keyframes string-sway {
+  0%, 100% { opacity: 0.45; }
+  50% { opacity: 1; }
 }
 
 .loading-content h2 {
-  font-size: 24px;
-  margin-bottom: 10px;
-  font-weight: 300;
+  font-size: 22px;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  margin-bottom: 6px;
 }
 
 .loading-content p {
   font-size: 14px;
-  margin-bottom: 20px;
-  opacity: 0.8;
+  color: #a9b0bd;
+}
+
+/* What this is, for someone arriving for the first time */
+.loading-content .loading-tagline {
+  margin-bottom: 18px;
+  color: #eef0f3;
 }
 
 .loading-spinner {
-  display: flex;
-  justify-content: center;
-  gap: 8px;
-  margin-bottom: 20px;
-}
-
-.spinner-dot {
-  width: 8px;
-  height: 8px;
-  background: rgba(255, 255, 255, 0.6);
-  border-radius: 50%;
-  animation: dot-pulse 1.4s ease-in-out infinite both;
-}
-
-.spinner-dot:nth-child(1) { animation-delay: -0.32s; }
-.spinner-dot:nth-child(2) { animation-delay: -0.16s; }
-
-@keyframes dot-pulse {
-  0%, 80%, 100% { 
-    transform: scale(0);
-    opacity: 0.5;
-  } 
-  40% { 
-    transform: scale(1);
-    opacity: 1;
-  }
+  display: none;
 }
 
 .loading-hint {
-  font-size: 12px;
-  opacity: 0.6;
-  animation: fade-pulse 2s ease-in-out infinite;
-}
-
-@keyframes fade-pulse {
-  0%, 100% { opacity: 0.6; }
-  50% { opacity: 1; }
+  margin-top: 22px;
+  padding-top: 14px;
+  border-top: 1px solid #2b3340;
+  color: #eef0f3 !important;
 }

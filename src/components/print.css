@@ -1,0 +1,180 @@
+/* The chart on paper. On screen this is hidden; in print it replaces the app. */
+
+.print-chart {
+  display: none;
+}
+
+@media print {
+  @page {
+    margin: 18mm 16mm;
+
+    @bottom-right {
+      content: counter(page) ' / ' counter(pages);
+      font: 8pt sans-serif;
+      color: #777;
+    }
+  }
+
+  html,
+  body,
+  #root {
+    height: auto;
+    overflow: visible;
+    background: #fff;
+  }
+
+  .app {
+    display: none !important;
+  }
+
+  .print-chart {
+    --score-paper: #fff;
+    --score-ink: #000;
+    --score-line: #333;
+    --mark: #ddd;
+    display: block;
+    color: #000;
+    font-size: 11pt;
+  }
+
+  .print-head {
+    margin-bottom: 8mm;
+    padding-bottom: 4mm;
+    border-bottom: 0.4pt solid #000;
+  }
+
+  .print-head h1 {
+    font-size: 20pt;
+    font-weight: 600;
+  }
+
+  .print-head p {
+    margin-top: 1mm;
+    font-size: 10pt;
+    color: #444;
+  }
+
+  .print-steps {
+    list-style: none;
+  }
+
+  .print-step {
+    display: grid;
+    grid-template-columns: 26mm auto 1fr;
+    align-items: center;
+    gap: 1mm 7mm;
+    padding: 2.6mm 0;
+    border-bottom: 0.25pt solid #bbb;
+    break-inside: avoid;
+  }
+
+  .print-label {
+    font-weight: 600;
+  }
+
+  /* A rehearsal mark, in its box as in a score */
+  .print-mark {
+    display: inline-block;
+    min-width: 6.5mm;
+    padding: 0 1.4mm;
+    border: 0.9pt solid #000;
+    text-align: center;
+  }
+
+  .print-setting {
+    display: flex;
+    align-items: center;
+    gap: 5mm;
+  }
+
+  .print-setting .pedal-glyph,
+  .print-chart .pedal-glyph {
+    color: #000;
+  }
+
+  /* On paper a pedal that moves is drawn heavier, and nothing is coloured */
+  .print-chart .pedal-glyph-mark {
+    fill: none;
+  }
+
+  .print-chart .pedal-glyph-changed {
+    stroke: #000;
+    stroke-width: 5.4;
+  }
+
+  .print-chart .staff-signature-mark {
+    fill: none;
+    stroke: #000;
+    stroke-width: 0.6;
+  }
+
+  .print-text {
+    font-size: 13pt;
+    font-weight: 600;
+  }
+
+  .print-name {
+    font-weight: 600;
+  }
+
+  .print-moves {
+    font-size: 10.5pt;
+    color: #222;
+  }
+
+  /* The lever chart: what the setting is and what moves on one line, the staff under it */
+  .print-steps.is-lever .print-step {
+    grid-template-columns: 26mm 1fr;
+    align-items: start;
+  }
+
+  .print-steps.is-lever .print-label {
+    grid-row: 1 / span 2;
+    padding-top: 0.6mm;
+  }
+
+  .print-steps.is-lever .print-setting {
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0.5mm 6mm;
+  }
+
+  .print-stave {
+    grid-column: 2;
+    max-width: 150mm;
+  }
+
+  .print-stave .staff {
+    margin: 0;
+    max-width: 100%;
+    height: auto;
+  }
+
+  .print-detail {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5mm;
+    font-size: 10.5pt;
+    color: #222;
+  }
+
+  .print-legend {
+    margin-top: 4mm;
+    display: flex;
+    align-items: center;
+    gap: 2mm;
+    font-size: 9pt;
+    color: #444;
+  }
+
+  .print-legend svg + svg,
+  .print-legend svg:nth-of-type(2) {
+    margin-left: 6mm;
+  }
+
+  .print-foot {
+    margin-top: 8mm;
+    font-size: 8pt;
+    color: #777;
+  }
+}

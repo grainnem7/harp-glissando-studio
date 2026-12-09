@@ -1,0 +1,618 @@
+/* The deck: the part of the instrument below the strings, holding the pedals
+   (or the lever harp's tuning and keys) and a slip of manuscript showing the
+   notes. Like the strings, it is dark in both themes. */
+
+.deck {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: var(--space-4) var(--space-6);
+  padding: var(--space-4) var(--space-5);
+  background: var(--deck);
+  border-top: 1px solid var(--line);
+}
+
+.deck-hint {
+  font-size: 12px;
+  color: var(--ink-3);
+}
+
+/* Manuscript: staves are always ink on paper */
+.score {
+  flex: 1 1 340px;
+  max-width: 520px;
+  min-width: 0;
+  padding: 8px 12px 6px;
+  background: var(--score-paper);
+  border-radius: 2px;
+  box-shadow: 0 1px 0 rgba(0, 0, 0, 0.5), 0 6px 18px rgba(0, 0, 0, 0.28);
+}
+
+.score-wide {
+  flex: none;
+  width: 100%;
+  max-width: 940px;
+  align-self: center;
+  overflow-x: auto;
+}
+
+/* The lever harp's whole range: as wide as the deck, so as large as the screen allows */
+/* A strip of manuscript right across the deck, edge to edge */
+.deck-lever .score-range {
+  flex: none;
+  align-self: center;
+  width: calc(100% + 2 * var(--space-5));
+  max-width: 1360px;
+  margin: 0 calc(-1 * var(--space-5));
+  padding: 8px 10px 8px;
+  border-radius: 0;
+}
+
+.staff-range {
+  width: 100%;
+}
+
+/* On a narrow screen thirty-four notes do not fit legibly: they keep their size and scroll sideways */
+.score-range {
+  overflow-x: auto;
+}
+
+@media (max-width: 860px) {
+  .deck-lever .score-range {
+    width: 100%;
+    margin: 0;
+  }
+
+  .staff-range {
+    width: 920px;
+    max-width: none;
+  }
+}
+
+.staff-system {
+  stroke-width: 1.4;
+}
+
+.staff-octave {
+  stroke: var(--score-line);
+  stroke-width: 1;
+  stroke-dasharray: 2 4;
+  opacity: 0.55;
+}
+
+.staff-octave-number {
+  font-family: var(--font-sans);
+  font-weight: 500;
+}
+
+.staff-raised {
+  fill: var(--mark);
+}
+
+/* The lever harp's two slips of manuscript: the notes it has, and how that is written */
+.lever-notation {
+  display: flex;
+  align-items: stretch;
+  justify-content: center;
+  gap: var(--space-4);
+  width: 100%;
+}
+
+.lever-notation .score {
+  flex: 0 1 auto;
+  max-width: 100%;
+  margin: 0;
+  padding: 8px 12px 8px;
+  display: flex;
+  flex-direction: column;
+  overflow-x: auto;
+}
+
+.lever-notation .score-levers {
+  flex: 0 1 auto;
+  min-width: 0;
+}
+
+@media (max-width: 760px) {
+  .lever-notation {
+    flex-wrap: wrap;
+  }
+}
+
+.lever-notation .staff {
+  margin: 0 auto;
+  flex: none;
+}
+
+.score figcaption {
+  margin-top: auto;
+  padding-top: 4px;
+  max-width: 44ch;
+  font-size: 11.5px;
+  line-height: 1.35;
+  color: var(--score-line);
+}
+
+figure.score {
+  margin: 0;
+}
+
+/* A caption with an option beside it */
+.score-range figcaption {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--space-4);
+  max-width: none;
+}
+
+.score-range figcaption > span {
+  max-width: 62ch;
+}
+
+.score-option {
+  flex: none;
+  color: var(--score-ink);
+  font-size: 12.5px;
+  white-space: nowrap;
+}
+
+/* ------------------------------------------------------------ Pedal board */
+
+.deck-pedals {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.pedal-board {
+  --notch: 30px;
+  --pedal-width: 48px;
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  gap: var(--space-3);
+  user-select: none;
+}
+
+.pedal-legend {
+  display: flex;
+  flex-direction: column;
+  color: var(--ink-2);
+  font-size: 19px;
+  line-height: 1;
+}
+
+.pedal-legend span {
+  height: var(--notch);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 16px;
+}
+
+.pedal-foot {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+}
+
+.pedal-row {
+  display: flex;
+  position: relative;
+}
+
+/* The line of a pedal diagram: natural sits on it, flat above, sharp below */
+.pedal-row::before {
+  content: '';
+  position: absolute;
+  left: 4px;
+  right: 4px;
+  top: calc(var(--notch) * 1.5 - 0.5px);
+  height: 1px;
+  background: var(--line-strong);
+  pointer-events: none;
+}
+
+.pedal-divider {
+  width: 1px;
+  height: calc(var(--notch) * 3);
+  background: var(--line-strong);
+}
+
+.pedal {
+  width: var(--pedal-width);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.pedal-track {
+  position: relative;
+  width: 100%;
+  height: calc(var(--notch) * 3);
+  display: flex;
+  flex-direction: column;
+  cursor: pointer;
+  touch-action: none; /* dragging a pedal must not scroll the page */
+}
+
+.pedal-notch {
+  flex: 1;
+  width: 100%;
+  background: transparent;
+  border: none;
+  position: relative;
+}
+
+/* The slot a pedal moves in: three notches, always visible */
+.pedal-notch::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 3px;
+  bottom: 3px;
+  width: 14px;
+  margin-left: -7px;
+  border-radius: 7px;
+  background: rgba(0, 0, 0, 0.45);
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.7), 0 0 0 1px rgba(255, 255, 255, 0.07);
+  transition: background var(--transition);
+}
+
+.pedal-notch:hover::after {
+  background: rgba(255, 255, 255, 0.14);
+}
+
+.pedal-notch:focus-visible {
+  outline: none;
+}
+
+.pedal-notch:focus-visible::after {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+
+/* The pedal: a pale bar that slides into one of the notches */
+.pedal-mark {
+  position: absolute;
+  left: 50%;
+  top: calc(var(--notch) + 3px);
+  width: 14px;
+  height: calc(var(--notch) - 6px);
+  margin-left: -7px;
+  background: linear-gradient(to bottom, #fbf8f0, #d9d3c4);
+  border-radius: 7px;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.6);
+  pointer-events: none;
+  transition: transform 0.16s cubic-bezier(0.3, 0.9, 0.4, 1), background var(--transition);
+}
+
+.pedal-track[data-position='flat'] .pedal-mark {
+  transform: translateY(calc(var(--notch) * -1));
+}
+
+.pedal-track[data-position='sharp'] .pedal-mark {
+  transform: translateY(var(--notch));
+}
+
+.pedal.is-highlighted .pedal-mark {
+  background: var(--mark);
+}
+
+.pedal-name {
+  min-width: 38px;
+  margin-top: 2px;
+  padding: 1px 4px;
+  font-size: 17px;
+  font-weight: 600;
+  line-height: 24px;
+  color: var(--ink);
+  background: transparent;
+  border: none;
+  border-radius: var(--radius-sm);
+  transition: background var(--transition), color var(--transition);
+}
+
+.pedal-name:hover {
+  background: rgba(255, 255, 255, 0.1);
+}
+
+.pedal.is-highlighted .pedal-name {
+  color: var(--mark);
+}
+
+/* ------------------------------------------------------------- The staves */
+
+/* Drawn at their own size; they shrink only if there is not room */
+.staff {
+  display: block;
+  max-width: 100%;
+  height: auto;
+  margin: 0 auto;
+}
+
+.staff-small {
+  margin: 0;
+}
+
+.staff-line {
+  stroke: var(--score-line);
+  stroke-width: 1;
+}
+
+.staff-ledger {
+  stroke-width: 1.2;
+}
+
+/* Every symbol is the same ink: clefs, noteheads and accidentals alike */
+.staff-ink {
+  fill: var(--score-ink);
+}
+
+.staff-label {
+  font-family: var(--font-serif);
+  font-weight: 600;
+  fill: var(--score-ink);
+}
+
+.staff-remark {
+  font-family: var(--font-sans);
+  font-weight: 500;
+  letter-spacing: 0.02em;
+  fill: var(--score-line);
+}
+
+.staff-hit {
+  fill: transparent;
+}
+
+.staff-note.is-clickable {
+  cursor: pointer;
+}
+
+.staff-note.is-clickable:hover .staff-hit {
+  fill: rgba(20, 22, 26, 0.07);
+}
+
+.staff-note:focus-visible {
+  outline: none;
+}
+
+.staff-note:focus-visible .staff-hit {
+  stroke: var(--focus-ring);
+  stroke-width: 2;
+}
+
+/* A note that has just changed, or changes at this step: highlighted, as on a marked part */
+.staff-note.is-accent .staff-hit,
+.staff-signature-mark {
+  fill: var(--mark);
+  fill-opacity: 0.6;
+}
+
+/* ------------------------------------------------------------ Lever deck */
+
+.deck-lever {
+  flex-direction: column;
+  align-items: stretch;
+  gap: var(--space-4);
+}
+
+.lever-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3) var(--space-5);
+}
+
+.lever-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-width: 0;
+}
+
+.key-chips,
+.letter-toggles {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.key-chip {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-width: 42px;
+  padding: 3px 7px 4px;
+  line-height: 1.15;
+  color: var(--ink);
+  background: var(--surface);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius);
+  transition: background var(--transition), border-color var(--transition), color var(--transition);
+}
+
+.key-chip:hover {
+  border-color: var(--ink-2);
+}
+
+.key-chip-major {
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.key-chip-minor {
+  font-size: 11px;
+  color: var(--ink-3);
+}
+
+.key-chip[aria-pressed='true'] {
+  color: var(--on-select);
+  background: var(--select);
+  border-color: var(--select);
+}
+
+.key-chip[aria-pressed='true'] .key-chip-minor {
+  color: var(--on-select);
+  opacity: 0.7;
+}
+
+.letter-toggle {
+  position: relative;
+  min-width: 42px;
+  min-height: 30px;
+  padding: 0 8px;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--ink);
+  background: var(--surface);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius);
+  transition: background var(--transition), border-color var(--transition), color var(--transition);
+}
+
+.letter-toggle:hover {
+  border-color: var(--ink-2);
+}
+
+.letter-toggle[aria-pressed='true'] {
+  color: var(--on-select);
+  background: var(--select);
+  border-color: var(--select);
+}
+
+/* A lever: the little arm swings out when it is up */
+.letter-lever {
+  padding-left: 22px;
+}
+
+.letter-lever-arm {
+  position: absolute;
+  left: 9px;
+  top: 50%;
+  width: 4px;
+  height: 14px;
+  margin-top: -7px;
+  background: currentColor;
+  opacity: 0.45;
+  border-radius: 2px;
+  transform-origin: 50% 100%;
+  transition: transform 0.14s ease, opacity var(--transition);
+}
+
+.letter-lever.is-up .letter-lever-arm {
+  opacity: 1;
+  transform: rotate(-34deg);
+}
+
+.letter-lever.is-mixed {
+  border-style: dashed;
+  border-color: var(--ink);
+}
+
+.letter-lever.is-mixed .letter-lever-arm {
+  opacity: 0.8;
+  transform: rotate(-17deg);
+}
+
+/* -------------------------------------------------------------- Console
+   The strip beneath the instrument: what the setting is called, how it is
+   written, and what to do with it. */
+
+.console {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-3) var(--space-5);
+  padding: var(--space-3) var(--space-5);
+  background: var(--surface);
+}
+
+.console-title {
+  flex: 1 1 240px;
+  min-width: 0;
+}
+
+.setting-name {
+  font-size: 21px;
+  font-weight: 600;
+  letter-spacing: 0;
+}
+
+.setting-notes {
+  margin-top: 1px;
+  font-size: 12px;
+  color: var(--ink-2);
+}
+
+.flash {
+  font-weight: 500;
+  color: var(--good);
+}
+
+.console-written {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.pedal-glyph {
+  display: block;
+  color: var(--ink);
+  flex: none;
+}
+
+/* A pedal that moves at this step is highlighted */
+.pedal-glyph-changed {
+  stroke: var(--mark-ink);
+}
+
+.pedal-glyph-mark {
+  fill: var(--mark);
+  stroke: none;
+}
+
+.setting-text {
+  font-size: 16px;
+  font-weight: 600;
+  white-space: nowrap;
+  user-select: all;
+}
+
+.console-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+@media (pointer: coarse) {
+  .pedal-board {
+    --notch: 38px;
+    --pedal-width: 44px;
+  }
+
+  .letter-toggle {
+    min-height: 40px;
+  }
+
+  .key-chip {
+    min-width: 48px;
+    padding: 6px 8px;
+  }
+}
+
+@media (max-width: 420px) {
+  .deck {
+    padding: var(--space-4) var(--space-3);
+  }
+
+  .pedal-board {
+    --pedal-width: 38px;
+    gap: var(--space-2);
+  }
+}
