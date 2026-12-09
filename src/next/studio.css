@@ -1,0 +1,3290 @@
+/* =================================================================
+   The chart-centred workspace.
+
+   A printed part brought to the screen: a white page between grey
+   wings. Black belongs to the music (notes, pedals, diagrams); the
+   interface around it is grey on grey. One accent, gilt, means one
+   thing: this has changed since the setting before. The only other
+   colour is the harp's own red C and blue F strings.
+
+   The chart of the piece is always in sight, down the side or along
+   the top; the setting chosen in it is open on the page.
+   ================================================================= */
+
+.studio {
+  --wing: #f4f5f6;
+  --page: #ffffff;
+  --raise: #ffffff;
+  --ink: #15171b;
+  --ink-2: #494e57;
+  --ink-3: #676d78;
+  --line: #e4e6e9;
+  --line-2: #c6cad0;
+  --edge: #8e949e;
+  --track: #eceef0;
+  --hover: rgba(21, 23, 27, 0.05);
+  --gilt: #b78a1f;
+  --gilt-ink: #7a5600;
+  --gilt-fill: #e9c766;
+  --bad: #b3261e;
+  --good: #1e6b45;
+  --c: #c8332b;
+  --f: #22409a;
+  --gut: #a9a294;
+  --wire: #8c7b5e;
+  --key-white: #ffffff;
+  --shadow: 0 1px 2px rgba(21, 23, 27, 0.1), 0 0 0 1px rgba(21, 23, 27, 0.06);
+  --float: 0 0 0 1px rgba(21, 23, 27, 0.08), 0 12px 32px -8px rgba(21, 23, 27, 0.24);
+
+  --sans: 'Harp Lab Accidentals', 'Geist Variable', 'IBM Plex Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --serif: 'Harp Lab Accidentals', 'Source Serif 4', 'Iowan Old Style', Georgia, serif;
+  --rail: 316px;
+  --pad: 40px;
+
+  /* Staves are drawn straight onto the page, in its ink; parts of the older interface shown here take the same colours */
+  --score-paper: transparent;
+  --score-ink: var(--ink);
+  --score-line: var(--ink-2);
+  --mark: var(--gilt-fill);
+  --mark-ink: #15171b;
+  --font-sans: var(--sans);
+  --font-serif: var(--serif);
+  --line-strong: var(--line-2);
+  --surface: var(--page);
+  --surface-2: var(--track);
+  --paper: var(--wing);
+  --select: var(--ink);
+  --on-select: var(--page);
+  /* Gold says "changed here" and nothing else: a caution is in plain ink */
+  --warn: var(--ink-2);
+  --focus-ring: var(--ink);
+  --radius-sm: 5px;
+  --radius: 6px;
+  --radius-lg: 8px;
+
+  position: fixed;
+  inset: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: 48px auto minmax(0, 1fr) auto;
+  grid-template-areas: 'top' 'chart' 'stage' 'dock';
+  background: var(--wing);
+  color: var(--ink);
+  font: 400 14px/20px var(--sans);
+  font-variant-numeric: lining-nums tabular-nums;
+  -webkit-font-smoothing: antialiased;
+}
+
+.studio.is-side {
+  grid-template-columns: var(--rail) minmax(0, 1fr);
+  grid-template-rows: 48px minmax(0, 1fr) auto;
+  grid-template-areas: 'top top' 'chart stage' 'chart dock';
+}
+
+.studio.is-score {
+  grid-template-areas: 'top' 'stage' 'stage' 'stage';
+}
+
+.studio.is-side.is-score {
+  grid-template-areas: 'top top' 'stage stage' 'stage stage';
+}
+
+:root[data-theme='dark'] .studio {
+  --wing: #0f1012;
+  --page: #17181b;
+  --raise: #24262a;
+  --ink: #eceae4;
+  --ink-2: #b7b5ae;
+  --ink-3: #8f8e88;
+  --line: #26282c;
+  --line-2: #3a3d43;
+  --edge: #6b6f77;
+  --track: #0b0c0d;
+  --hover: rgba(255, 255, 255, 0.06);
+  --gilt: #d9b25f;
+  --gilt-ink: #e7c97f;
+  --gilt-fill: #d9b25f;
+  --bad: #f08379;
+  --good: #7ccb98;
+  --c: #e5564c;
+  --f: #7c9bff;
+  --gut: #cfc9bb;
+  --wire: #b49a6a;
+  --key-white: #e9e7e1;
+  --shadow: 0 1px 2px rgba(0, 0, 0, 0.5), 0 0 0 1px rgba(255, 255, 255, 0.06);
+  --float: 0 0 0 1px rgba(255, 255, 255, 0.09), 0 16px 40px -8px rgba(0, 0, 0, 0.7);
+}
+
+/* These give way to any class, so that parts of the older interface shown here keep their own dress */
+:where(.studio) *,
+:where(.studio) *::before,
+:where(.studio) *::after {
+  box-sizing: border-box;
+}
+
+:where(.studio) button,
+:where(.studio) input,
+:where(.studio) select {
+  font: inherit;
+  color: inherit;
+}
+
+:where(.studio) button {
+  background: none;
+  border: 0;
+  padding: 0;
+  cursor: pointer;
+}
+
+:where(.studio) p,
+:where(.studio) h2,
+:where(.studio) h3 {
+  margin: 0;
+}
+
+.studio :focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+}
+
+:root[data-theme='dark'] .studio :focus-visible {
+  outline-color: var(--gilt);
+}
+
+/* A caption over a part of the page */
+.s-cap {
+  font: 600 11px/16px var(--sans);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--ink-3);
+  white-space: nowrap;
+}
+
+.s-space {
+  flex: 1;
+}
+
+.s-pip {
+  flex: none;
+  display: inline-block;
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--gilt);
+}
+
+.s-pip.is-bad {
+  background: var(--bad);
+}
+
+/* ---------------------------------------------------------------- Shared controls */
+
+/* A choice of a few: a track with the chosen one raised in it */
+.s-seg {
+  display: inline-flex;
+  flex: none;
+  padding: 2px;
+  border-radius: 7px;
+  background: var(--track);
+  font: 500 13px/16px var(--sans);
+}
+
+.studio .s-seg button {
+  padding: 5px 12px;
+  border-radius: 5px;
+  color: var(--ink-2);
+  white-space: nowrap;
+  transition: color 0.12s ease-out;
+}
+
+.studio .s-seg button:hover {
+  color: var(--ink);
+}
+
+.studio .s-seg button[aria-pressed='true'] {
+  background: var(--raise);
+  color: var(--ink);
+  box-shadow: var(--shadow);
+}
+
+.studio .s-select {
+  height: 28px;
+  padding: 0 26px 0 10px;
+  border: 0;
+  border-radius: 6px;
+  box-shadow: inset 0 0 0 1px var(--line-2);
+  background: transparent url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='10'%3E%3Cpath d='M2 3.5l3 3 3-3' fill='none' stroke='%238e949e' stroke-width='1.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") no-repeat right 8px center;
+  appearance: none;
+  font: 400 13px var(--sans);
+  color: var(--ink-2);
+  cursor: pointer;
+}
+
+.studio .s-select:hover {
+  color: var(--ink);
+}
+
+.studio .s-select option {
+  background: var(--page);
+  color: var(--ink);
+}
+
+/* A quiet button of words */
+.studio .s-btn {
+  height: 30px;
+  padding: 0 9px;
+  border-radius: 6px;
+  font: 500 13px var(--sans);
+  color: var(--ink-2);
+  white-space: nowrap;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  transition: background 0.12s ease-out, color 0.12s ease-out;
+}
+
+.studio .s-btn:hover:not(:disabled) {
+  background: var(--hover);
+  color: var(--ink);
+}
+
+.studio .s-btn.is-line {
+  height: 28px;
+  box-shadow: inset 0 0 0 1px var(--line-2);
+  background: var(--raise);
+  color: var(--ink);
+}
+
+.studio .s-btn.is-solid {
+  height: 26px;
+  padding: 0 11px;
+  border-radius: 5px;
+  background: var(--ink);
+  color: var(--page);
+  font-weight: 600;
+  font-size: 12.5px;
+}
+
+.studio .s-btn.is-solid:hover {
+  background: var(--ink-2);
+  color: var(--page);
+}
+
+.studio .s-btn:disabled {
+  opacity: 0.38;
+  cursor: default;
+}
+
+.studio .s-icon {
+  width: 32px;
+  height: 32px;
+  flex: none;
+  display: inline-grid;
+  place-items: center;
+  border-radius: 6px;
+  color: var(--ink-2);
+}
+
+.studio .s-icon:hover:not(:disabled) {
+  background: var(--hover);
+  color: var(--ink);
+}
+
+.studio .s-icon:disabled {
+  opacity: 0.38;
+  cursor: default;
+}
+
+.s-check {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font: 400 13px var(--sans);
+  color: var(--ink-2);
+  cursor: pointer;
+}
+
+.studio .s-check input {
+  appearance: none;
+  width: 15px;
+  height: 15px;
+  margin: 0;
+  border-radius: 4px;
+  box-shadow: inset 0 0 0 1.25px var(--edge);
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+}
+
+.studio .s-check input:checked {
+  background: var(--ink);
+  box-shadow: none;
+}
+
+.studio .s-check input:checked::after {
+  content: '';
+  width: 8px;
+  height: 4.5px;
+  margin-top: -2px;
+  border: solid var(--page);
+  border-width: 0 0 1.6px 1.6px;
+  transform: rotate(-45deg);
+}
+
+/* A short list of things to do, opened from a button */
+.s-menu {
+  position: fixed;
+  z-index: 40;
+  min-width: 176px;
+  max-width: 320px;
+  max-height: 70vh;
+  overflow-y: auto;
+  padding: 5px;
+  border-radius: 9px;
+  background: var(--raise);
+  box-shadow: var(--float);
+  display: flex;
+  flex-direction: column;
+}
+
+.studio .s-menu button {
+  padding: 7px 10px;
+  border-radius: 5px;
+  text-align: left;
+  font: 400 13px/18px var(--sans);
+  color: var(--ink);
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+}
+
+.studio .s-menu button small {
+  margin-left: auto;
+  font: 400 12px var(--sans);
+  color: var(--ink-3);
+  white-space: nowrap;
+}
+
+.studio .s-menu button:hover:not(:disabled),
+.studio .s-menu button:focus-visible {
+  background: var(--hover);
+  outline: none;
+}
+
+.studio .s-menu button:disabled {
+  color: var(--ink-3);
+  cursor: default;
+}
+
+.studio .s-menu button.is-bad {
+  color: var(--bad);
+}
+
+.studio .s-menu button.is-on {
+  font-weight: 600;
+}
+
+.s-menu hr {
+  width: 100%;
+  margin: 5px 0;
+  border: 0;
+  border-top: 1px solid var(--line);
+}
+
+.s-menu-cap {
+  padding: 6px 10px 3px;
+}
+
+/* ---------------------------------------------------------------- Top */
+
+.s-top {
+  grid-area: top;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 0 12px 0 20px;
+  border-bottom: 1px solid var(--line);
+  min-width: 0;
+}
+
+/* Three strings: red C, a plain one, blue F */
+.s-mark {
+  flex: none;
+  display: flex;
+  gap: 3px;
+  align-items: flex-end;
+  height: 16px;
+}
+
+.s-mark i {
+  width: 1.5px;
+  background: var(--ink);
+}
+
+.s-mark i:nth-child(1) { height: 16px; background: var(--c); }
+.s-mark i:nth-child(2) { height: 13px; }
+.s-mark i:nth-child(3) { height: 10px; background: var(--f); }
+
+.s-brand {
+  font: 600 13px var(--sans);
+  letter-spacing: 0.01em;
+  white-space: nowrap;
+  margin-left: -5px;
+}
+
+.s-sep {
+  flex: none;
+  width: 1px;
+  height: 20px;
+  background: var(--line-2);
+}
+
+/* The title: as wide as what is written in it */
+.s-title-box {
+  display: inline-grid;
+  min-width: 0;
+  flex: 0 1 auto;
+  font: italic 400 18px/24px var(--serif);
+  letter-spacing: -0.005em;
+}
+
+.s-title-box::after {
+  content: attr(data-value) ' ';
+  grid-area: 1 / 1;
+  visibility: hidden;
+  white-space: pre;
+  padding: 3px 8px;
+  overflow: hidden;
+}
+
+.studio .s-title {
+  grid-area: 1 / 1;
+  width: 100%;
+  min-width: 0;
+  padding: 3px 8px;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  font: inherit;
+  letter-spacing: inherit;
+  text-overflow: ellipsis;
+}
+
+.s-title::placeholder {
+  color: var(--ink-3);
+}
+
+.s-title:hover {
+  background: var(--hover);
+}
+
+.studio .s-pieces {
+  width: 22px;
+  height: 28px;
+  margin-left: -12px;
+  border-radius: 6px;
+  display: grid;
+  place-items: center;
+  color: var(--ink-3);
+  flex: none;
+}
+
+.studio .s-pieces:hover,
+.studio .s-pieces[aria-expanded='true'] {
+  background: var(--hover);
+  color: var(--ink);
+}
+
+.s-tuned {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font: 400 13px var(--sans);
+  color: var(--ink-3);
+  white-space: nowrap;
+}
+
+.s-top-tools {
+  display: flex;
+  align-items: center;
+  flex: none;
+}
+
+/* ---------------------------------------------------------------- The chart */
+
+.s-chart {
+  grid-area: chart;
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  border-bottom: 1px solid var(--line);
+}
+
+.s-chart-head {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  width: 132px;
+  padding: 14px 0 12px 20px;
+}
+
+.s-count {
+  font: 400 12px/16px var(--sans);
+  color: var(--ink-3);
+  white-space: nowrap;
+}
+
+/* Adding the next setting: at the end of the chart, where it will go */
+.studio .s-next {
+  flex: none;
+  align-self: center;
+  margin: 0 18px;
+
+  height: 34px;
+  padding: 0 14px 0 11px;
+  border-radius: 8px;
+  box-shadow: inset 0 0 0 1px var(--line-2);
+  background: var(--raise);
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font: 500 13px var(--sans);
+  color: var(--ink);
+  white-space: nowrap;
+  transition: box-shadow 0.12s ease-out;
+}
+
+.studio .s-next:hover {
+  box-shadow: inset 0 0 0 1px var(--ink-2);
+}
+
+.is-side .s-next {
+  align-self: stretch;
+  justify-content: center;
+  margin: 12px 14px 4px;
+  height: 38px;
+  /* Down the side it stays in reach however long the chart grows, with a band of the wing behind it */
+  position: sticky;
+  bottom: 12px;
+  z-index: 2;
+  box-shadow: inset 0 0 0 1px var(--line-2), 0 0 0 12px var(--wing);
+}
+
+.studio.is-side .s-next:hover {
+  box-shadow: inset 0 0 0 1px var(--ink-2), 0 0 0 12px var(--wing);
+}
+
+.s-goto {
+  display: none;
+}
+
+.s-rows {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: stretch;
+  overflow-x: auto;
+  scrollbar-width: thin;
+  scrollbar-color: var(--line-2) transparent;
+  border-left: 1px solid var(--line);
+}
+
+.s-row {
+  flex: none;
+  min-width: 124px;
+  padding: 12px 18px 12px;
+  border-right: 1px solid var(--line);
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  cursor: pointer;
+  position: relative;
+  transition: background 0.12s ease-out;
+}
+
+.s-row:hover {
+  background: color-mix(in srgb, var(--wing) 50%, var(--page));
+}
+
+.s-row.is-on {
+  background: var(--page);
+  cursor: default;
+}
+
+/* The bar that says which is open */
+.s-row.is-on::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  height: 2px;
+  background: var(--ink);
+}
+
+.s-row:focus-visible {
+  outline-offset: -2px;
+}
+
+.s-row-top {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 22px;
+}
+
+.s-at {
+  flex: 1;
+  min-width: 0;
+  font: 400 17px/22px var(--serif);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.s-at.is-start {
+  font-style: italic;
+  font-size: 15px;
+  color: var(--ink-2);
+}
+
+/* A setting with no place given goes by its number */
+.s-at.is-none {
+  font: 500 13px/22px var(--sans);
+  color: var(--ink-3);
+}
+
+/* A rehearsal mark, boxed as in a score */
+.s-at.is-mark {
+  flex: none;
+  min-width: 22px;
+  height: 22px;
+  padding: 0 5px;
+  display: inline-grid;
+  place-items: center;
+  box-shadow: inset 0 0 0 1.25px var(--ink);
+  font: 600 14px/20px var(--serif);
+}
+
+.s-at-bar {
+  font-style: italic;
+  font-size: 14px;
+  color: var(--ink-3);
+  margin-right: 4px;
+}
+
+.studio .s-more {
+  width: 24px;
+  height: 24px;
+  margin: 0 -8px 0 auto;
+  border-radius: 6px;
+  display: grid;
+  place-items: center;
+  color: var(--ink-3);
+  opacity: 0;
+  flex: none;
+}
+
+.s-row.is-on .s-more,
+.s-row:hover .s-more,
+.s-more:focus-visible,
+.s-more[aria-expanded='true'] {
+  opacity: 1;
+}
+
+.studio .s-more:hover,
+.studio .s-more[aria-expanded='true'] {
+  background: var(--hover);
+  color: var(--ink);
+}
+
+/* The pedal diagram, small, with the name of each pedal under its mark */
+.s-mini {
+  --cell: 25px;
+  display: flex;
+  position: relative;
+  flex: none;
+}
+
+.s-mini::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 11.25px;
+  height: 1.5px;
+  background: var(--ink);
+}
+
+.s-mini-ped {
+  width: var(--cell);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+}
+
+.s-mini-ped i {
+  display: block;
+  width: 100%;
+  height: 24px;
+  position: relative;
+}
+
+.s-mini-ped i::after {
+  content: '';
+  position: absolute;
+  left: calc(50% - 0.75px);
+  width: 1.5px;
+  height: 9px;
+  background: var(--ink);
+}
+
+.s-mini-ped.is-flat i::after { top: 3px; }
+.s-mini-ped.is-natural i::after { top: 7.5px; }
+.s-mini-ped.is-sharp i::after { top: 12px; }
+
+.s-mini-ped.is-new i::after {
+  left: calc(50% - 1.25px);
+  width: 2.5px;
+  background: var(--gilt-ink);
+}
+
+.s-mini-ped b {
+  font: 400 14px/18px var(--serif);
+  color: var(--ink-2);
+  white-space: nowrap;
+}
+
+.s-mini-ped.is-new b {
+  font-weight: 600;
+  color: var(--ink);
+  box-shadow: inset 0 -2px 0 var(--gilt);
+}
+
+.s-mini-div {
+  width: 11px;
+  position: relative;
+}
+
+.s-mini-div::after {
+  content: '';
+  position: absolute;
+  left: calc(50% - 0.75px);
+  top: 1px;
+  width: 1.5px;
+  height: 22px;
+  background: var(--ink);
+}
+
+/* What moves here, by name: shown where the names under the marks are not */
+.s-news {
+  display: none;
+  font: 600 15px/19px var(--serif);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.s-news u {
+  text-decoration: none;
+  box-shadow: inset 0 -2px 0 var(--gilt);
+  margin-right: 6px;
+}
+
+.s-news.is-key {
+  font: 400 14px/18px var(--serif);
+  color: var(--ink-2);
+}
+
+.s-how {
+  font: 400 12px/16px var(--sans);
+  color: var(--ink-3);
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  min-height: 16px;
+}
+
+.s-how.is-bad {
+  color: var(--bad);
+}
+
+.s-how-text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.s-row-words {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+/* A few lines for a first visit, where the rest of the chart will be */
+.s-hint {
+  flex: none;
+  align-self: center;
+  max-width: 560px;
+  padding: 10px 24px;
+}
+
+.s-hint ol {
+  margin: 6px 0 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: step;
+}
+
+.s-hint li {
+  counter-increment: step;
+  display: flex;
+  gap: 10px;
+  padding: 2px 0;
+  font: 400 13px/19px var(--sans);
+  color: var(--ink-2);
+}
+
+.s-hint li::before {
+  content: counter(step);
+  flex: none;
+  width: 12px;
+  font: 600 11px/19px var(--sans);
+  color: var(--ink-3);
+}
+
+.s-hint b {
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.is-side .s-hint {
+  align-self: stretch;
+  padding: 22px 20px;
+}
+
+.is-side .s-hint li {
+  padding: 5px 0;
+}
+
+/* The lever chart: each setting as a harpist writes it */
+.s-lstaff .staff {
+  display: block;
+  height: 84px;
+  width: auto;
+  max-width: none;
+  margin: 0;
+}
+
+.s-lname {
+  font: 600 15px/19px var(--serif);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Down the side: the same settings as rows of a table */
+.is-side > .s-chart {
+  flex-direction: column;
+  border-bottom: 0;
+  border-right: 1px solid var(--line);
+}
+
+.is-side .s-chart-head {
+  flex-direction: row;
+  align-items: center;
+  gap: 8px;
+  width: auto;
+  padding: 14px 12px 10px 20px;
+}
+
+.is-side .s-goto {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 30px;
+  margin: 0 12px 8px 20px;
+  padding: 0 10px;
+  border-radius: 6px;
+  background: var(--track);
+  color: var(--ink-3);
+}
+
+.studio .s-goto input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  background: none;
+  font: 400 13px var(--sans);
+  outline: none;
+}
+
+.s-goto input::placeholder {
+  color: var(--ink-3);
+}
+
+.is-side .s-rows {
+  flex-direction: column;
+  overflow-x: hidden;
+  overflow-y: auto;
+  border-left: 0;
+  border-top: 1px solid var(--line);
+}
+
+.is-side .s-row {
+  min-height: 58px;
+  min-width: 0;
+  padding: 8px 4px 8px 10px;
+  border-right: 0;
+  border-bottom: 1px solid var(--line);
+  display: grid;
+  grid-template-columns: 42px 94px minmax(0, 1fr) 18px;
+  align-items: center;
+  gap: 0 8px;
+}
+
+.is-side .s-row.is-on::before {
+  right: auto;
+  bottom: 0;
+  width: 2px;
+  height: auto;
+}
+
+.is-side .s-row-top {
+  display: contents;
+}
+
+.is-side .s-at {
+  grid-column: 1;
+  justify-self: end;
+  flex: none;
+  max-width: 100%;
+  text-align: right;
+}
+
+.is-side .s-at:not(.is-mark):not(.is-bar) {
+  font-size: 13.5px;
+  line-height: 17px;
+  white-space: normal;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+}
+
+/* In the list a bar number has the word over it, small: a setting with no bar given shows only its number, and the two must not be mistaken */
+.is-side .s-at.is-bar {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  line-height: 19px;
+  overflow: visible;
+}
+
+.is-side .s-at-bar {
+  margin: 0;
+  font: 500 9.5px/10px var(--sans);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--ink-3);
+}
+
+.is-side .s-more {
+  grid-column: 4;
+  grid-row: 1;
+  margin: 0;
+  width: 18px;
+}
+
+.is-side .s-mini {
+  --cell: 11.5px;
+  grid-column: 2;
+  grid-row: 1;
+}
+
+.is-side .s-mini-ped b {
+  display: none;
+}
+
+.is-side .s-news {
+  display: block;
+}
+
+.is-side .s-row-words {
+  grid-column: 3;
+  grid-row: 1;
+}
+
+/* The lever chart down the side: wider, since each setting is a staff */
+.studio.is-side.is-lever {
+  --rail: 388px;
+}
+
+.is-side.is-lever .s-row {
+  grid-template-columns: 42px auto minmax(96px, 1fr) 18px;
+  min-height: 86px;
+}
+
+.is-side .s-lstaff {
+  grid-column: 2;
+  grid-row: 1;
+  min-width: 128px;
+  max-width: 190px;
+  overflow: hidden;
+}
+
+.is-side .s-lstaff .staff {
+  height: 74px;
+}
+
+.is-side .s-lname {
+  white-space: normal;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+}
+
+/* ---------------------------------------------------------------- The page: the setting that is open */
+
+.s-stage {
+  grid-area: stage;
+  min-width: 0;
+  min-height: 0;
+  background: var(--page);
+  padding: 24px var(--pad) 18px;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: var(--line-2) transparent;
+  container-type: inline-size;
+}
+
+.s-head {
+  display: flex;
+  align-items: flex-end;
+  gap: 14px;
+  min-width: 0;
+}
+
+.s-which {
+  margin: 0;
+  font: 300 34px/38px var(--serif);
+  letter-spacing: -0.015em;
+}
+
+.s-of {
+  margin-bottom: 5px;
+  font: 400 13px var(--sans);
+  color: var(--ink-3);
+  white-space: nowrap;
+}
+
+/* Where in the piece: it need not be said, so it is small */
+.s-where {
+  margin: 0 0 2px 10px;
+  display: inline-flex;
+  align-items: baseline;
+  gap: 2px;
+  font: 400 13px var(--sans);
+  color: var(--ink-3);
+  min-width: 0;
+}
+
+.s-place {
+  display: inline-grid;
+  min-width: 0;
+  font: 400 17px/26px var(--serif);
+  color: var(--ink);
+}
+
+.s-place::after {
+  content: attr(data-value) ' ';
+  grid-area: 1 / 1;
+  visibility: hidden;
+  white-space: pre;
+  padding: 0 7px;
+  overflow: hidden;
+}
+
+.studio .s-place input {
+  grid-area: 1 / 1;
+  width: 100%;
+  min-width: 0;
+  padding: 0 7px;
+  border: 0;
+  border-radius: 5px;
+  background: none;
+  box-shadow: inset 0 -1px 0 var(--line-2);
+  font: inherit;
+  text-overflow: ellipsis;
+}
+
+.s-place input::placeholder {
+  color: var(--ink-3);
+  font: italic 400 15px/26px var(--serif);
+}
+
+.s-place input:hover {
+  background: var(--hover);
+}
+
+/* To the setting before, and the one after */
+.s-step {
+  margin: 0 0 5px auto;
+  flex: none;
+  display: inline-flex;
+  height: 30px;
+  border-radius: 6px;
+  box-shadow: inset 0 0 0 1px var(--line-2);
+  font: 500 13px var(--sans);
+  color: var(--ink-2);
+}
+
+.studio .s-step button {
+  height: 30px;
+  max-width: 130px;
+  padding: 0 10px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+}
+
+.s-step button span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.studio .s-step button + button {
+  box-shadow: inset 1px 0 0 var(--line-2);
+}
+
+.studio .s-step button:hover:not(:disabled) {
+  color: var(--ink);
+  background: var(--hover);
+}
+
+.studio .s-step button:disabled {
+  opacity: 0.38;
+  cursor: default;
+}
+
+/* What moves on the way here: one lane for each foot */
+.s-move {
+  margin-top: 16px;
+  padding: 12px 0;
+  border-top: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 6px 28px;
+}
+
+.s-move .s-cap {
+  min-width: 96px;
+}
+
+.s-lane {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+  font: 400 13px var(--sans);
+  color: var(--ink-3);
+}
+
+.s-lane b {
+  font: 600 17px/22px var(--serif);
+  color: var(--ink);
+  white-space: nowrap;
+}
+
+.s-lane b i {
+  font-style: normal;
+  font-weight: 400;
+  color: var(--ink-3);
+  margin: 0 3px;
+}
+
+.s-lane em {
+  font-style: normal;
+}
+
+.s-verdict {
+  margin-left: auto;
+  font: italic 400 15px/20px var(--serif);
+  color: var(--ink-2);
+  display: inline-flex;
+  align-items: baseline;
+  gap: 8px;
+}
+
+.s-verdict .s-pip {
+  align-self: center;
+}
+
+.s-cols {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 24px 40px;
+  margin-top: 22px;
+}
+
+.s-notes {
+  flex: 0 1 606px;
+  min-width: 0;
+}
+
+.s-feet {
+  flex: 0 1 396px;
+  min-width: 300px;
+  max-width: 100%;
+}
+
+.s-feet .s-board {
+  width: 100%;
+}
+
+.s-tip {
+  font: 400 12.5px var(--sans);
+  color: var(--ink-3);
+}
+
+/* Notes a setting was worked out from: kept, so that it shows if a later change loses one */
+.s-needed {
+  margin-top: 6px;
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 4px 6px;
+  font: 400 13px/19px var(--sans);
+  color: var(--ink-2);
+}
+
+.s-needed b {
+  font: 600 15px var(--serif);
+  color: var(--ink);
+}
+
+.s-needed.is-bad {
+  color: var(--bad);
+}
+
+.s-needed .s-btn {
+  height: 24px;
+  color: var(--ink-3);
+}
+
+.s-blockcap {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  height: 28px;
+  margin-bottom: 10px;
+}
+
+/* The pedals: the pedal diagram itself, large. A pedal stands above the
+   line for flat, across it for natural, and hangs below it for sharp. */
+.s-board {
+  display: block;
+  max-width: 100%;
+  height: auto;
+  user-select: none;
+  touch-action: none;
+}
+
+.s-board .is-place {
+  font: 400 17px var(--serif);
+  fill: var(--ink-3);
+}
+
+.s-board .is-name {
+  font: 600 20px var(--serif);
+  fill: var(--ink);
+}
+
+.s-board .is-natural-sign {
+  fill: var(--ink-3);
+  font-weight: 400;
+}
+
+.s-board .is-foot {
+  font: 600 10.5px var(--sans);
+  letter-spacing: 0.07em;
+  fill: var(--ink-3);
+  text-transform: uppercase;
+}
+
+.s-board .is-line {
+  stroke: var(--ink);
+  stroke-width: 2;
+}
+
+.s-board .is-guide {
+  stroke: var(--line-2);
+  stroke-width: 1;
+  stroke-dasharray: 1 5;
+  stroke-linecap: round;
+}
+
+.s-board .is-block {
+  fill: var(--ink);
+  transition: y 0.14s cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+
+/* A pedal that has moved since the setting before: the same shape, in the one colour kept for that */
+.s-board .is-new .is-block {
+  fill: var(--gilt);
+}
+
+.s-board .is-ghost {
+  fill: var(--ink);
+  opacity: 0.16;
+  pointer-events: none;
+}
+
+.s-board .is-cell {
+  fill: transparent;
+  cursor: pointer;
+}
+
+.s-board g[role='slider']:focus-visible {
+  outline: none;
+}
+
+.s-board g[role='slider']:focus-visible .is-ring {
+  stroke: var(--ink);
+}
+
+:root[data-theme='dark'] .s-board g[role='slider']:focus-visible .is-ring {
+  stroke: var(--gilt);
+}
+
+.s-board .is-ring {
+  fill: none;
+  stroke: transparent;
+  stroke-width: 2;
+}
+
+/* The diagram as it goes into the part */
+.s-part {
+  margin-top: 22px;
+  padding-top: 14px;
+  border-top: 1px solid var(--line);
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px 20px;
+}
+
+.s-part .pedal-glyph {
+  display: block;
+  color: var(--ink);
+}
+
+.studio .pedal-glyph {
+  color: var(--ink);
+}
+
+.studio .pedal-glyph-mark {
+  fill: none;
+}
+
+.studio .pedal-glyph-changed {
+  stroke: var(--gilt-ink);
+}
+
+.s-part-text {
+  font: 600 16px/24px var(--serif);
+  white-space: nowrap;
+  user-select: all;
+}
+
+.s-part-text i {
+  font-style: normal;
+  font-weight: 400;
+  color: var(--ink-3);
+  margin: 0 3px;
+}
+
+/* A staff, drawn straight onto the page */
+.s-staff .staff {
+  display: block;
+  width: 100%;
+  max-width: 606px;
+  height: auto;
+  margin: 0;
+}
+
+.studio .staff-note.is-clickable:hover .staff-hit {
+  fill: var(--hover);
+}
+
+/* A note that has changed is marked by the rule under its name, not by a band behind it */
+.studio .staff-note.is-accent .staff-hit {
+  fill: transparent;
+  fill-opacity: 1;
+}
+
+.studio .staff-note.is-accent:hover .staff-hit {
+  fill: var(--hover);
+}
+
+.studio .staff-signature-mark {
+  fill: var(--gilt-fill);
+  fill-opacity: 0.5;
+}
+
+.studio .staff-label,
+.studio .staff-octave-number {
+  font-family: var(--serif);
+}
+
+.studio .staff-remark {
+  font-family: var(--sans);
+  fill: var(--ink-3);
+}
+
+/* The signs a note can take: shown in grey under it while the pointer is on the note, the one it has now in ink */
+.staff-choices {
+  opacity: 0;
+  transition: opacity 0.12s ease-out;
+}
+
+.staff-column:hover .staff-choices,
+.staff-column:has(:focus-visible) .staff-choices {
+  opacity: 1;
+}
+
+.studio .staff-column:hover .staff-hit {
+  fill: var(--hover);
+}
+
+.staff-choice {
+  cursor: pointer;
+}
+
+.staff-choice rect {
+  fill: transparent;
+}
+
+.staff-choice text {
+  font-family: var(--serif);
+  font-weight: 400;
+  fill: var(--ink-3);
+}
+
+.staff-choice:hover rect {
+  fill: var(--hover);
+}
+
+.staff-choice:hover text {
+  fill: var(--ink);
+}
+
+.staff-choice.is-on text {
+  fill: var(--ink);
+  font-weight: 600;
+}
+
+.staff-choice:focus-visible {
+  outline: none;
+}
+
+.staff-choice:focus-visible rect {
+  stroke: var(--ink-3);
+  stroke-width: 1.5;
+}
+
+/* Where there is no pointer to hover with, the signs are always there */
+@media (hover: none) {
+  .staff-choices {
+    opacity: 1;
+  }
+}
+
+/* ---------------------------------------------------------------- A field for notes */
+
+.studio .s-field {
+  width: 100%;
+  height: 38px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 7px;
+  background: var(--page);
+  box-shadow: inset 0 0 0 1px var(--edge);
+  font: 600 17px var(--serif);
+  letter-spacing: 0.02em;
+}
+
+.s-field::placeholder {
+  font: 400 13px var(--sans);
+  letter-spacing: 0;
+  color: var(--ink-3);
+}
+
+.s-field:focus-visible {
+  outline: none;
+  box-shadow: inset 0 0 0 2px var(--ink);
+}
+
+:root[data-theme='dark'] .s-field:focus-visible {
+  box-shadow: inset 0 0 0 2px var(--gilt);
+}
+
+.s-way-set {
+  font: 500 12.5px var(--sans);
+  color: var(--good);
+  white-space: nowrap;
+}
+
+/* ---------------------------------------------------------------- The strings, along the foot */
+
+.s-dock {
+  grid-area: dock;
+  min-width: 0;
+  height: 84px;
+  border-top: 1px solid var(--line);
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  padding: 0 24px 0 var(--pad);
+}
+
+.s-plays {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.studio .s-play {
+  height: 26px;
+  padding: 0 10px 0 8px;
+  border-radius: 6px;
+  background: var(--raise);
+  box-shadow: var(--shadow);
+  font: 500 12.5px var(--sans);
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  white-space: nowrap;
+}
+
+.studio .s-play:hover {
+  color: var(--ink);
+  box-shadow: var(--shadow), 0 0 0 1px var(--line-2);
+}
+
+.s-ribbon {
+  flex: 1;
+  min-width: 0;
+  height: 84px;
+  position: relative;
+  cursor: pointer;
+  touch-action: none;
+}
+
+.s-ribbon-names span {
+  position: absolute;
+  bottom: 4px;
+  transform: translateX(-50%);
+  font: 500 10px/12px var(--sans);
+  color: var(--ink-3);
+  user-select: none;
+  pointer-events: none;
+}
+
+.s-ribbon svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.s-string {
+  stroke: var(--gut);
+  stroke-linecap: round;
+}
+
+.s-string.is-wire { stroke: var(--wire); }
+.s-string.is-c { stroke: var(--c); }
+.s-string.is-f { stroke: var(--f); }
+
+.s-string.is-sounding {
+  animation: s-pluck 0.9s ease-out;
+}
+
+@keyframes s-pluck {
+  0% { stroke: var(--gilt); stroke-width: 4.5; }
+}
+
+/* ---------------------------------------------------------------- Lever harp */
+
+.s-each {
+  margin-top: 20px;
+}
+
+.s-each .s-blockcap {
+  height: auto;
+  min-height: 28px;
+  margin-bottom: 4px;
+}
+
+/* Under the strings: a note in every octave at once, and how the key is written */
+.s-under {
+  margin-top: 12px;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px 32px;
+}
+
+.s-octaves {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+
+.s-octaves .s-tip {
+  margin-right: 8px;
+}
+
+.studio .s-oct {
+  position: relative;
+  min-width: 34px;
+  height: 28px;
+  padding: 0 6px;
+  border-radius: 6px;
+  font: 400 15px/28px var(--serif);
+  color: var(--ink-2);
+  white-space: nowrap;
+}
+
+.s-oct b {
+  font-weight: 600;
+}
+
+.s-oct i {
+  font-style: normal;
+  color: var(--ink-3);
+}
+
+/* What a click would make it: there, in grey, while the pointer is on it */
+.s-oct span {
+  display: none;
+  color: var(--ink-3);
+}
+
+.s-oct span::before {
+  content: '→';
+  margin: 0 4px;
+}
+
+.studio .s-oct:hover,
+.studio .s-oct:focus-visible {
+  background: var(--hover);
+  color: var(--ink);
+}
+
+.s-oct:hover span,
+.s-oct:focus-visible span {
+  display: inline;
+}
+
+/* Setting the harp for a key, a scale or a chord: a small sheet under its button */
+.studio .s-setup-button {
+  max-width: 100%;
+  font: 600 15px var(--serif);
+  gap: 8px;
+}
+
+.studio .s-setup-button svg {
+  color: var(--ink-3);
+  flex: none;
+}
+
+.s-setup {
+  position: fixed;
+  z-index: 40;
+  width: min(500px, calc(100vw - 16px));
+  max-height: calc(100vh - 16px);
+  overflow-y: auto;
+  padding: 16px 18px 10px;
+  border-radius: 10px;
+  background: var(--raise);
+  box-shadow: var(--float);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.s-setup-line {
+  display: grid;
+  grid-template-columns: 64px minmax(0, 1fr);
+  align-items: center;
+  gap: 10px;
+}
+
+/* On a lever harp: the keys it can be set to, as a plain list */
+.s-setup-title {
+  font: 600 16px/22px var(--serif);
+}
+
+.s-setup-lead {
+  font: 400 13px/19px var(--sans);
+  color: var(--ink-2);
+}
+
+.s-keylist {
+  margin: 0 -8px;
+  display: flex;
+  flex-direction: column;
+}
+
+.s-keyhead,
+.studio .s-keyrow {
+  display: grid;
+  grid-template-columns: 110px 110px minmax(0, 1fr) 16px;
+  align-items: baseline;
+  gap: 10px;
+  padding: 7px 8px;
+}
+
+.s-keyhead {
+  padding-bottom: 3px;
+  font: 600 11px/16px var(--sans);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--ink-3);
+}
+
+.studio .s-keyrow {
+  border-radius: 7px;
+  text-align: left;
+  font: 400 15px/20px var(--serif);
+  color: var(--ink-2);
+}
+
+.s-keyrow b {
+  font: 600 16px/20px var(--serif);
+  color: var(--ink);
+}
+
+.s-keyrow svg {
+  align-self: center;
+  color: var(--good);
+}
+
+.s-keyrow-up {
+  font: 400 14px/20px var(--serif);
+  color: var(--ink-3);
+  letter-spacing: 0.04em;
+  white-space: nowrap;
+}
+
+.s-setup-line.is-top {
+  align-items: start;
+}
+
+.s-setup-line.is-top .s-cap {
+  line-height: 28px;
+}
+
+.studio .s-keyrow:hover,
+.studio .s-keyrow:focus-visible {
+  background: var(--hover);
+  outline: none;
+}
+
+.studio .s-keyrow[aria-pressed='true'] {
+  background: var(--track);
+}
+
+.studio .s-setup .s-others {
+  align-self: flex-start;
+  margin: 0;
+  padding: 4px 0;
+  font: 500 13px var(--sans);
+  color: var(--ink-2);
+  text-decoration: underline;
+  text-decoration-color: var(--line-2);
+  text-underline-offset: 4px;
+}
+
+.studio .s-setup .s-others:hover {
+  color: var(--ink);
+}
+
+.s-setup-line.is-notes {
+  align-items: start;
+  padding-top: 10px;
+  border-top: 1px solid var(--line);
+}
+
+.s-setup-line.is-notes .s-cap {
+  line-height: 38px;
+}
+
+.s-setup-line.is-notes .s-check {
+  margin-top: 8px;
+}
+
+.s-setup-unread {
+  margin-top: 6px;
+  font: 400 12.5px/17px var(--sans);
+  color: var(--ink-3);
+}
+
+.s-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.studio .s-chip {
+  height: 28px;
+  padding: 0 10px;
+  border-radius: 6px;
+  box-shadow: inset 0 0 0 1px var(--line-2);
+  font: 500 13px var(--sans);
+  color: var(--ink-2);
+  white-space: nowrap;
+  transition: background 0.12s ease-out, color 0.12s ease-out;
+}
+
+.studio .s-chips.is-notes {
+  flex-wrap: nowrap;
+  gap: 3px;
+}
+
+.studio .s-chips.is-notes .s-chip {
+  flex: 1 1 0;
+  min-width: 0;
+  padding: 0;
+  font: 600 15px var(--serif);
+  color: var(--ink);
+}
+
+.studio .s-chips.is-notes .s-chip.is-out {
+  color: var(--ink-3);
+  font-weight: 400;
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+
+.studio .s-chips.is-notes .s-chip[aria-pressed='true'] {
+  color: var(--page);
+  box-shadow: none;
+}
+
+.studio .s-chip:hover {
+  background: var(--hover);
+  color: var(--ink);
+}
+
+.studio .s-chip.is-out {
+  color: var(--ink-3);
+  box-shadow: inset 0 0 0 1px var(--line);
+  font-weight: 400;
+}
+
+.studio .s-chip[aria-pressed='true'] {
+  background: var(--ink);
+  color: var(--page);
+  box-shadow: none;
+}
+
+.s-setup-found {
+  margin: 4px -8px 0;
+  padding-top: 6px;
+  border-top: 1px solid var(--line);
+  min-height: 72px;
+}
+
+.s-setup-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+  padding: 8px;
+  border-radius: 8px;
+}
+
+.s-setup-row:hover {
+  background: var(--hover);
+}
+
+.s-setup-name {
+  font: 600 17px/22px var(--serif);
+  margin-right: 10px;
+}
+
+.s-setup-notes {
+  font: 400 15px/22px var(--serif);
+  color: var(--ink-2);
+  white-space: nowrap;
+}
+
+.s-setup-cost {
+  display: block;
+  font: 400 12.5px/17px var(--sans);
+  color: var(--ink-3);
+}
+
+.s-setup-none {
+  padding: 8px;
+  font: 400 13px/19px var(--sans);
+  color: var(--ink-2);
+}
+
+.s-setup-none b {
+  font-weight: 600;
+  color: var(--ink);
+}
+
+
+.s-status {
+  flex: 1 1 280px;
+  min-width: 0;
+  margin: 0;
+  font: 400 13px/19px var(--sans);
+  color: var(--ink-2);
+}
+
+.s-status b {
+  font: 600 15px var(--serif);
+  color: var(--ink);
+}
+
+.s-range {
+  margin-top: 6px;
+  overflow-x: auto;
+  scrollbar-width: thin;
+}
+
+.s-range .staff {
+  display: block;
+  width: 100%;
+  max-width: 1240px;
+  min-width: 880px;
+  height: auto;
+  margin: 0;
+}
+
+.s-lever-foot {
+  margin-top: 10px;
+}
+
+/* The top of each string, drawn from the instrument: the tuning pin the string is wound on, a small bridge pin,
+   and below them the lever, a bracket on the string with a handle ending in a rounded paddle. The handle hangs
+   from the bracket when the lever is off and is flipped up when it is on; the bracket closes on the string
+   then, and the string below it is drawn firmer. C and F handles carry the harp's red and blue. */
+.staff-pin {
+  fill: var(--ink-3);
+}
+
+.staff-bridge-pin {
+  fill: var(--edge);
+}
+
+.staff-lever-bracket {
+  fill: var(--edge);
+}
+
+.staff-lever-handle {
+  fill: var(--ink-3);
+}
+
+.staff-lever-mark.is-c {
+  fill: var(--c);
+}
+
+.staff-lever-mark.is-f {
+  fill: var(--f);
+}
+
+.staff-note.is-raised .staff-lever-bracket {
+  fill: var(--ink);
+}
+
+.staff-note.is-raised .staff-lever-handle {
+  fill: var(--ink);
+}
+
+.staff-note.is-moved .staff-lever-handle {
+  fill: var(--gilt);
+}
+
+.staff-note.is-clickable:not(.is-raised):not(.is-moved):hover .staff-lever-handle,
+.staff-note.is-ready:not(.is-raised):not(.is-moved) .staff-lever-handle {
+  fill: var(--ink-2);
+}
+
+.studio .staff-note.is-ready .staff-hit {
+  fill: var(--hover);
+}
+
+.staff-under {
+  stroke: var(--gilt);
+  stroke-width: 2.2;
+  stroke-linecap: round;
+}
+
+.staff-string {
+  stroke: var(--gut);
+  stroke-width: 1.2;
+  stroke-linecap: round;
+}
+
+.staff-string.is-stopped {
+  stroke-width: 1.9;
+}
+
+.staff-string.is-c { stroke: var(--c); }
+.staff-string.is-f { stroke: var(--f); }
+
+.staff-rowname {
+  font: 600 9.5px var(--sans);
+  letter-spacing: 0.07em;
+  fill: var(--ink-3);
+  text-transform: uppercase;
+}
+
+/* ---------------------------------------------------------------- Checking a score, inside the workspace */
+
+.s-score {
+  padding-top: 18px;
+}
+
+.s-score-head {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin: 0 0 18px -9px;
+}
+
+.s-score-head h2 {
+  font: 300 30px/36px var(--serif);
+  letter-spacing: -0.015em;
+}
+
+.s-note {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 14px;
+  margin: 0 0 16px;
+  padding: 10px 14px;
+  border-radius: 8px;
+  box-shadow: inset 0 0 0 1px var(--gilt);
+  font: 400 13.5px/19px var(--sans);
+  color: var(--ink);
+}
+
+/* The check keeps its own structure; here it is dressed as the rest of the workspace is */
+.studio .s-score .panel {
+  max-width: 1040px;
+  padding: 0;
+  gap: 16px;
+  font: 400 14px/21px var(--sans);
+  color: var(--ink);
+}
+
+.studio .s-score .panel-intro {
+  max-width: 64ch;
+  color: var(--ink-2);
+}
+
+.studio .s-score .label {
+  font: 600 11px/16px var(--sans);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--ink-3);
+}
+
+.studio .s-score .muted {
+  color: var(--ink-3);
+}
+
+.studio .s-score .btn {
+  height: 30px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 6px;
+  box-shadow: inset 0 0 0 1px var(--line-2);
+  background: var(--raise);
+  color: var(--ink);
+  font: 500 13px var(--sans);
+}
+
+.studio .s-score .btn:hover:not(:disabled) {
+  box-shadow: inset 0 0 0 1px var(--ink-2);
+  background: var(--raise);
+}
+
+.studio .s-score .btn-primary {
+  background: var(--ink);
+  color: var(--page);
+  box-shadow: none;
+}
+
+.studio .s-score .btn-primary:hover:not(:disabled) {
+  background: var(--ink-2);
+  box-shadow: none;
+}
+
+.studio .s-score .btn-ghost {
+  background: none;
+  box-shadow: none;
+  color: var(--ink-2);
+}
+
+.studio .s-score .btn-ghost:hover:not(:disabled) {
+  background: var(--hover);
+  box-shadow: none;
+  color: var(--ink);
+}
+
+.studio .s-score .btn-sm {
+  height: 28px;
+  padding: 0 10px;
+}
+
+.studio .s-score .segmented {
+  display: inline-flex;
+  padding: 2px;
+  border: 0;
+  border-radius: 7px;
+  background: var(--track);
+  box-shadow: none;
+}
+
+.studio .s-score .segmented button {
+  padding: 5px 12px;
+  border: 0;
+  border-radius: 5px;
+  box-shadow: none;
+  background: none;
+  color: var(--ink-2);
+  font: 500 13px/16px var(--sans);
+}
+
+.studio .s-score .segmented button[aria-pressed='true'] {
+  background: var(--raise);
+  color: var(--ink);
+  box-shadow: var(--shadow);
+}
+
+.studio .s-score .field {
+  height: 28px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 6px;
+  box-shadow: inset 0 0 0 1px var(--line-2);
+  background-color: transparent;
+  font: 400 13px var(--sans);
+  color: var(--ink);
+}
+
+.studio .s-score select.field {
+  padding-right: 26px;
+  appearance: none;
+  background: transparent url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='10'%3E%3Cpath d='M2 3.5l3 3 3-3' fill='none' stroke='%238e949e' stroke-width='1.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") no-repeat right 8px center;
+}
+
+.studio .s-score .check {
+  gap: 8px;
+  font: 400 13px var(--sans);
+  color: var(--ink-2);
+}
+
+.studio .s-score .check input {
+  appearance: none;
+  width: 15px;
+  height: 15px;
+  margin: 0;
+  border-radius: 4px;
+  box-shadow: inset 0 0 0 1.25px var(--edge);
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+}
+
+.studio .s-score .check input:checked {
+  background: var(--ink);
+  box-shadow: none;
+}
+
+.studio .s-score .check input:checked::after {
+  content: '';
+  width: 8px;
+  height: 4.5px;
+  margin-top: -2px;
+  border: solid var(--page);
+  border-width: 0 0 1.6px 1.6px;
+  transform: rotate(-45deg);
+}
+
+/* The verdict, and each finding: a rule down the side says how serious, in the page's own colours */
+.studio .s-score .callout {
+  padding: 2px 0 2px 14px;
+  border: 0;
+  border-left: 2px solid var(--line-2);
+  border-radius: 0;
+  background: none;
+  color: var(--ink-2);
+}
+
+.studio .s-score .callout strong {
+  font: 600 19px/26px var(--serif);
+  color: var(--ink);
+}
+
+.studio .s-score .callout-good { border-left-color: var(--good); }
+/* Gold is kept for what has changed: a thing to look at is in plain ink, a thing to fix in red */
+.studio .s-score .callout-warn { border-left-color: var(--ink-3); }
+.studio .s-score .callout-bad { border-left-color: var(--bad); }
+
+.studio .s-score .issue {
+  gap: 3px;
+  border-left-color: var(--line-2);
+  font: 400 13.5px/20px var(--sans);
+  color: var(--ink-2);
+}
+
+.studio .s-score .issue-problem { border-left-color: var(--bad); }
+.studio .s-score .issue-warning { border-left-color: var(--ink-3); }
+
+.studio .s-score .issue-title {
+  font: 600 16px/22px var(--serif);
+  color: var(--ink);
+}
+
+.studio .s-score .place,
+.studio .s-score .status-warn {
+  color: var(--ink);
+}
+
+.studio .s-score .issue-problem .place {
+  color: var(--bad);
+}
+
+.studio .s-score .status-warn::before {
+  background: none;
+  box-shadow: inset 0 0 0 1.25px var(--bad);
+}
+
+/* A pedal or lever that moves: named with the same rule under it as in the chart */
+.studio .s-score .mark {
+  padding: 0;
+  margin: 0 2px 0 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: inset 0 -2px 0 var(--gilt);
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.studio .s-score .dropzone {
+  border: 1px dashed var(--line-2);
+  border-radius: 10px;
+  background: none;
+  color: var(--ink-2);
+}
+
+.studio .s-score .dropzone:hover,
+.studio .s-score .dropzone.is-over,
+.studio .s-score .dropzone:focus-within {
+  border-color: var(--ink-2);
+  background: var(--hover);
+}
+
+.studio .s-score .dropzone-title,
+.studio .s-score .score-file-name {
+  font: 600 17px/24px var(--serif);
+  color: var(--ink);
+}
+
+.studio .s-score .score-step.is-current {
+  box-shadow: inset 2px 0 0 var(--ink);
+}
+
+/* ---------------------------------------------------------------- The guide: a drawer from the right */
+
+.s-drawer {
+  position: fixed;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  width: min(440px, 100vw);
+  background: var(--page);
+  box-shadow: var(--float);
+  overflow-y: auto;
+  z-index: 30;
+  padding: 18px 28px 40px;
+}
+
+.s-drawer-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 12px;
+}
+
+.s-drawer h2 {
+  font: 300 30px/36px var(--serif);
+  letter-spacing: -0.015em;
+}
+
+.s-drawer h3 {
+  margin: 24px 0 6px;
+  font: 600 17px/22px var(--serif);
+}
+
+.s-drawer p,
+.s-drawer li {
+  font: 400 14px/21px var(--sans);
+  color: var(--ink-2);
+}
+
+.s-drawer p + p {
+  margin-top: 8px;
+}
+
+.s-drawer ol,
+.s-drawer ul {
+  margin: 0;
+  padding-left: 20px;
+}
+
+.s-drawer li + li {
+  margin-top: 6px;
+}
+
+.s-drawer b {
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.s-drawer kbd {
+  font: 500 12px var(--sans);
+  padding: 1px 6px;
+  border-radius: 4px;
+  box-shadow: inset 0 0 0 1px var(--line-2);
+  color: var(--ink);
+}
+
+/* A word that something has been done */
+.s-toast {
+  position: fixed;
+  left: 50%;
+  bottom: 100px;
+  transform: translateX(-50%);
+  z-index: 50;
+  max-width: min(560px, calc(100vw - 32px));
+  padding: 9px 14px;
+  border-radius: 8px;
+  background: var(--ink);
+  color: var(--page);
+  font: 500 13px/18px var(--sans);
+  box-shadow: var(--float);
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.studio .s-toast button {
+  color: inherit;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  white-space: nowrap;
+}
+
+/* ---------------------------------------------------------------- After the third round of testing */
+
+/* Gold says "changed here" and nothing else. A caution is a ring and a fault a dot, both in the red of a warning. */
+.s-pip {
+  width: 6px;
+  height: 6px;
+  background: none;
+  box-shadow: inset 0 0 0 1.25px var(--bad);
+}
+
+.s-pip.is-bad {
+  background: var(--bad);
+  box-shadow: none;
+}
+
+/* A rehearsal mark in a sentence: in its box, as in a score */
+.s-boxed {
+  display: inline-grid;
+  place-items: center;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 4px;
+  box-shadow: inset 0 0 0 1.25px currentColor;
+  font: 600 12px/16px var(--serif);
+  letter-spacing: 0;
+  text-transform: none;
+  vertical-align: -3px;
+}
+
+/* What moves, and under it what that asks: always two lines, so that the page below never shifts */
+.s-move {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+  gap: 4px;
+  min-height: 72px;
+}
+
+.s-lanes {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 4px 28px;
+}
+
+.s-verdict {
+  margin-left: 0;
+  min-height: 20px;
+}
+
+/* What the setting is called, beside the caption of its notes */
+.s-called {
+  font: 600 16px/22px var(--serif);
+  white-space: nowrap;
+}
+
+.s-notes .s-blockcap {
+  height: auto;
+  min-height: 28px;
+  flex-wrap: wrap;
+  row-gap: 4px;
+}
+
+.studio .s-link {
+  font: inherit;
+  color: var(--ink-2);
+  text-decoration: underline;
+  text-decoration-color: var(--line-2);
+  text-underline-offset: 3px;
+}
+
+.studio .s-link:hover {
+  color: var(--ink);
+  text-decoration-color: var(--ink-2);
+}
+
+.s-tip-touch {
+  display: none;
+}
+
+@media (hover: none) {
+  .s-tip-point { display: none; }
+  .s-tip-touch { display: inline; }
+}
+
+/* Room is kept for the line about the notes a passage needs */
+.s-needed-room {
+  min-height: 30px;
+}
+
+/* The notes and the pedals stay side by side for as long as there is any room for both */
+.s-notes {
+  flex: 1 1 420px;
+  max-width: 606px;
+}
+
+.s-feet {
+  flex: 1 1 290px;
+  min-width: 280px;
+  max-width: 396px;
+}
+
+/* On a wide screen the page keeps a width the eye can cross */
+.s-stage > * {
+  max-width: 1240px;
+}
+
+/* ---- The chart */
+
+/* A setting with no bar given: "Setting 7", so that the number is not read as a bar */
+.s-at.is-none .s-at-bar {
+  font: inherit;
+  color: inherit;
+}
+
+.is-side .s-row {
+  grid-template-columns: 50px 96px minmax(0, 1fr) 18px;
+}
+
+.is-side .s-at.is-none:not(.is-mark):not(.is-bar) {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  font: 500 14px/19px var(--sans);
+  overflow: visible;
+}
+
+.is-side .s-at.is-none .s-at-bar {
+  font: 500 9.5px/10px var(--sans);
+  letter-spacing: 0.04em;
+  color: var(--ink-3);
+}
+
+.is-side .s-mini {
+  --cell: 12px;
+}
+
+/* Nothing in the chart is cut short: what does not fit on a line goes on to the next */
+.s-news,
+.s-how,
+.s-how-text,
+.s-lname {
+  white-space: normal;
+  overflow: visible;
+  text-overflow: clip;
+}
+
+.s-news span {
+  white-space: nowrap;
+}
+
+.is-side .s-news {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 2px;
+}
+
+.s-news.is-key,
+.is-side .s-news.is-key {
+  display: block;
+}
+
+.s-how {
+  align-items: flex-start;
+}
+
+.s-how .s-pip {
+  margin-top: 5px;
+}
+
+.is-side .s-lname {
+  display: block;
+}
+
+/* Along the top, the words of a setting are no wider than a card: a long list of levers goes on to a second line */
+.s-row-words {
+  max-width: 300px;
+}
+
+.is-side .s-row-words {
+  max-width: none;
+}
+
+/* The lever chart: each staff at its own size, never cut. One with more than a note or two has a line to itself. */
+.s-lstaff .staff,
+.is-side .s-lstaff .staff {
+  height: auto;
+  max-width: 100%;
+}
+
+.is-side.is-lever .s-row {
+  grid-template-columns: 50px auto minmax(88px, 1fr) 18px;
+  row-gap: 2px;
+}
+
+.is-side .s-lstaff {
+  min-width: 0;
+  max-width: none;
+  overflow: visible;
+}
+
+.is-side .s-lstaff.is-wide {
+  grid-column: 2 / 4;
+  grid-row: 2;
+}
+
+.is-side .s-lstaff.is-wide + .s-row-words {
+  grid-column: 2 / 4;
+}
+
+/* The setting that is open is never left under the button that stays at the foot of the list */
+.is-side .s-rows {
+  scroll-padding-bottom: 72px;
+}
+
+/* The first-visit lines give way before they are cut */
+.s-hint {
+  flex: 0 1 560px;
+  min-width: 250px;
+}
+
+/* ---- The sheet */
+
+/* A black note goes by both its names */
+.studio .s-chips.is-notes .s-chip {
+  height: 36px;
+}
+
+.studio .s-chips.is-notes .s-chip.is-two {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  font-size: 12.5px;
+  line-height: 14px;
+}
+
+.s-way-set {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--ink-3);
+}
+
+.s-setup-foot {
+  margin: 0;
+  font: 400 12.5px/17px var(--sans);
+  color: var(--ink-3);
+}
+
+/* ---- Lever harp */
+
+/* Tuning, key, and what a press would do: on one line where there is room, under one another where there is not */
+.s-each .s-blockcap {
+  flex-wrap: wrap;
+  row-gap: 6px;
+}
+
+.studio .s-each .s-setup-button {
+  max-width: 100%;
+  height: auto;
+  min-height: 28px;
+  white-space: normal;
+  text-align: left;
+}
+
+/* Room for two lines of it, so that the strings do not move as the pointer crosses them */
+.s-status {
+  min-height: 38px;
+}
+
+.studio .s-oct {
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+
+.s-oct-note {
+  margin-left: 10px;
+}
+
+/* ---- Checking a score */
+
+.s-score-head {
+  margin-left: 0;
+}
+
+/* ---- A word that something was done: over the strings at the foot, clear of the page */
+.s-toast {
+  bottom: 14px;
+}
+
+.studio .s-toast .s-toast-x {
+  margin-left: -4px;
+  width: 22px;
+  height: 22px;
+  display: grid;
+  place-items: center;
+  border-radius: 5px;
+  text-decoration: none;
+  opacity: 0.75;
+}
+
+.studio .s-toast .s-toast-x:hover {
+  opacity: 1;
+}
+
+.s-guide-foot {
+  margin-top: 22px;
+  padding-top: 14px;
+  border-top: 1px solid var(--line);
+  font: 400 12.5px/18px var(--sans);
+  color: var(--ink-3);
+}
+
+.s-guide-foot a {
+  color: var(--ink-2);
+  text-underline-offset: 3px;
+}
+
+/* ---- What a check found, shown on the part itself */
+
+/* The part and its findings side by side want more width than a list did */
+.studio .s-score .panel:has(.s-report) {
+  max-width: 1240px;
+}
+
+.s-report {
+  margin-top: 18px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 360px;
+  align-items: start;
+  gap: 28px;
+}
+
+/* The part is on paper, whatever the look of the page */
+.s-report-page {
+  min-width: 0;
+  padding: 14px 10px 10px;
+  border-radius: 10px;
+  background: #fff;
+  box-shadow: inset 0 0 0 1px var(--line-2);
+  color: #111;
+}
+
+.s-report-sheet {
+  position: relative;
+}
+
+.s-report-sheet svg {
+  display: block;
+  max-width: none;
+}
+
+.s-report-wait {
+  margin: 0;
+  padding: 28px 16px;
+  font: 400 13.5px/20px var(--sans);
+  color: #555;
+}
+
+/* A bar something was found in: a wash and a rule under it for what must be fixed, a rule alone for what is worth a look */
+.studio .s-hl {
+  position: absolute;
+  border-radius: 4px;
+  cursor: pointer;
+  transition: background 0.12s ease-out;
+}
+
+.studio .s-hl.is-problem {
+  background: rgba(190, 40, 30, 0.11);
+  box-shadow: inset 0 -2.5px 0 #b3261e;
+}
+
+.studio .s-hl.is-warning {
+  background: rgba(20, 20, 30, 0.035);
+  box-shadow: inset 0 -2px 0 #77797f;
+}
+
+.studio .s-hl.is-note {
+  box-shadow: inset 0 -1.5px 0 #b9bbc0;
+}
+
+.studio .s-hl:hover {
+  background: rgba(20, 20, 30, 0.08);
+}
+
+.studio .s-hl.is-problem:hover {
+  background: rgba(190, 40, 30, 0.18);
+}
+
+.studio .s-hl.is-on {
+  outline: 2px solid #111;
+  outline-offset: 1px;
+}
+
+/* Which finding it is, by its number in the list */
+.s-hl-tags {
+  position: absolute;
+  left: 3px;
+  top: -9px;
+  display: flex;
+  gap: 2px;
+}
+
+.s-hl-tags i,
+.s-finding-no {
+  min-width: 17px;
+  height: 17px;
+  padding: 0 4px;
+  border-radius: 9px;
+  display: inline-grid;
+  place-items: center;
+  font: 600 10.5px/17px var(--sans);
+  font-style: normal;
+  background: #6f7177;
+  color: #fff;
+}
+
+.s-hl-tags i.is-problem,
+.s-finding-no.is-problem {
+  background: #b3261e;
+}
+
+.s-hl-tags i.is-note,
+.s-finding-no.is-note {
+  background: #a4a6ab;
+}
+
+/* The findings, beside the part: they stay in sight as it is read through */
+.s-findings {
+  position: sticky;
+  top: 0;
+  max-height: calc(100vh - 96px);
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: var(--line-2) transparent;
+  padding-right: 4px;
+}
+
+.s-findings section + section {
+  margin-top: 18px;
+}
+
+.s-findings .s-cap {
+  display: block;
+  margin-bottom: 4px;
+}
+
+.s-findings-none {
+  margin: 0;
+  font: 400 14px/20px var(--sans);
+  color: var(--ink-2);
+}
+
+.s-finding {
+  padding: 9px 10px;
+  margin: 0 -10px;
+  border-radius: 8px;
+}
+
+.s-finding.is-on {
+  background: var(--wing);
+}
+
+.studio .s-finding-head {
+  width: 100%;
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  text-align: left;
+}
+
+.s-finding-head b {
+  font: 600 15.5px/21px var(--serif);
+  color: var(--ink);
+}
+
+.s-finding-head .s-finding-no {
+  flex: none;
+  transform: translateY(-1px);
+}
+
+.s-finding-places {
+  margin: 3px 0 0 25px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 10px;
+  font: 400 12.5px/18px var(--sans);
+  color: var(--ink-3);
+}
+
+.studio .s-finding-places button {
+  font: inherit;
+  color: var(--ink-2);
+  text-align: left;
+  text-decoration: underline;
+  text-decoration-color: var(--line-2);
+  text-underline-offset: 3px;
+}
+
+.studio .s-finding-places button:hover,
+.studio .s-finding-places button.is-on {
+  color: var(--ink);
+  text-decoration-color: var(--ink-2);
+}
+
+.studio .s-finding-places button.is-on {
+  font-weight: 600;
+}
+
+.s-finding p {
+  margin: 8px 0 0 25px;
+  font: 400 13px/19px var(--sans);
+  color: var(--ink-2);
+}
+
+.studio .s-finding-hear {
+  margin: 8px 0 2px 25px;
+  height: 26px;
+  gap: 7px;
+  box-shadow: inset 0 0 0 1px var(--line-2);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .s-string.is-sounding { animation: none; }
+  .s-board .is-block { transition: none; }
+}
+
+/* ---------------------------------------------------------------- Narrower and shorter windows */
+
+@media (max-width: 1359px) {
+  .studio {
+    --rail: 286px;
+    --pad: 32px;
+  }
+
+  .is-side .s-row {
+    grid-template-columns: 46px 96px minmax(0, 1fr) 18px;
+    gap: 0 6px;
+  }
+
+  .studio.is-side.is-lever {
+    --rail: 340px;
+  }
+
+  .is-side.is-lever .s-row {
+    grid-template-columns: 46px auto minmax(80px, 1fr) 18px;
+  }
+
+  .s-cols {
+    gap: 20px 28px;
+  }
+}
+
+@media (max-height: 799px) {
+  .s-stage {
+    padding-top: 16px;
+  }
+
+  .s-which {
+    font-size: 28px;
+    line-height: 32px;
+  }
+
+  .s-cols {
+    margin-top: 12px;
+  }
+
+  .s-move {
+    margin-top: 10px;
+    padding: 8px 0;
+    min-height: 64px;
+  }
+
+  .s-needed-room {
+    min-height: 26px;
+  }
+
+  .s-dock,
+  .s-ribbon {
+    height: 64px;
+  }
+
+  .s-plays {
+    flex-direction: row;
+  }
+}
+
+/* One column: the chart along the top, then the page, then the notes */
+@media (max-width: 1099px) {
+  /* The findings go under the part */
+  .s-report {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .s-findings {
+    position: static;
+    max-height: none;
+  }
+
+  .studio,
+  .studio.is-side {
+    --pad: 20px;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: repeat(4, max-content);
+    grid-template-areas: 'top' 'chart' 'stage' 'dock';
+    overflow-y: auto;
+    align-content: start;
+  }
+
+  .studio.is-score,
+  .studio.is-side.is-score {
+    grid-template-areas: 'top' 'stage' 'stage' 'stage';
+  }
+
+  .s-top {
+    min-height: 48px;
+    flex-wrap: wrap;
+    row-gap: 2px;
+    padding: 6px 8px 6px 14px;
+    position: sticky;
+    top: 0;
+    z-index: 5;
+    background: var(--wing);
+  }
+
+  .studio .s-side-switch,
+  .s-brand {
+    display: none;
+  }
+
+  .s-stage {
+    overflow: visible;
+    min-height: min-content;
+  }
+
+  .studio.is-score .s-stage {
+    min-height: calc(100vh - 48px);
+  }
+
+  /* The chart is along the top whatever was chosen */
+  .is-side > .s-chart {
+    flex-direction: row;
+    border-right: 0;
+    border-bottom: 1px solid var(--line);
+  }
+
+  .is-side .s-chart-head {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 2px;
+    width: 116px;
+    padding: 12px 0 10px 14px;
+  }
+
+  .s-chart-head {
+    width: 116px;
+    padding-left: 14px;
+  }
+
+  .is-side .s-next {
+    align-self: center;
+    margin: 0 18px;
+    height: 34px;
+    position: static;
+    box-shadow: inset 0 0 0 1px var(--line-2);
+  }
+
+  .is-side .s-goto {
+    display: none;
+  }
+
+  .is-side .s-rows {
+    flex-direction: row;
+    overflow-x: auto;
+    overflow-y: hidden;
+    border-top: 0;
+    border-left: 1px solid var(--line);
+  }
+
+  .is-side .s-row,
+  .is-side.is-lever .s-row {
+    min-width: 124px;
+    padding: 12px 18px;
+    border-bottom: 0;
+    border-right: 1px solid var(--line);
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 9px;
+  }
+
+  .is-side .s-row.is-on::before {
+    right: 0;
+    bottom: auto;
+    width: auto;
+    height: 2px;
+  }
+
+  .is-side .s-row-top {
+    display: flex;
+  }
+
+  .is-side .s-at,
+  .is-side .s-at:not(.is-mark):not(.is-bar) {
+    justify-self: auto;
+    flex: 1;
+    text-align: left;
+    font-size: 17px;
+    line-height: 22px;
+    white-space: nowrap;
+    display: block;
+  }
+
+  .is-side .s-at.is-mark {
+    flex: none;
+    display: inline-grid;
+    font-size: 14px;
+  }
+
+  .is-side .s-at.is-bar {
+    flex-direction: row;
+    align-items: baseline;
+  }
+
+  .is-side .s-at-bar {
+    margin-right: 4px;
+    font: italic 400 14px/22px var(--serif);
+    letter-spacing: 0;
+    text-transform: none;
+  }
+
+  .is-side .s-more {
+    margin: 0 -8px 0 auto;
+    width: 24px;
+  }
+
+  .is-side .s-mini {
+    --cell: 25px;
+  }
+
+  .is-side .s-mini-ped b {
+    display: block;
+  }
+
+  .is-side .s-news {
+    display: none;
+  }
+
+  .is-side .s-lstaff {
+    max-width: none;
+  }
+
+  .is-side .s-lstaff .staff {
+    height: 84px;
+  }
+
+  .is-side .s-lname {
+    white-space: nowrap;
+    display: block;
+  }
+
+  .s-dock {
+    position: sticky;
+    bottom: 0;
+    background: var(--wing);
+    height: 60px;
+    gap: 12px;
+    padding-right: 12px;
+  }
+
+  .s-ribbon {
+    height: 60px;
+  }
+
+  .s-plays {
+    flex-direction: row;
+  }
+
+  .s-toast {
+    bottom: 72px;
+  }
+}
+
+@media (max-width: 640px) {
+  .studio {
+    --pad: 14px;
+  }
+
+  .s-title-box {
+    flex: 1 1 100%;
+    font-size: 17px;
+  }
+
+  .s-mark {
+    display: none;
+  }
+
+  /* The title takes the line, with the way to the other pieces at its end */
+  .s-title-box {
+    flex: 1 1 calc(100% - 40px);
+  }
+
+  .s-top > .s-sep {
+    display: none;
+  }
+
+  .studio .s-btn {
+    padding: 0 7px;
+  }
+
+  .s-which {
+    font-size: 26px;
+    line-height: 30px;
+  }
+
+  .s-step {
+    display: none;
+  }
+
+  .s-move .s-cap {
+    min-width: 100%;
+  }
+
+  /* What a press would do is said on a line of its own */
+  .s-status {
+    flex-basis: 100%;
+  }
+
+  .s-plays .s-play:last-child {
+    display: none;
+  }
+
+  /* The staff keeps a size its signs can be chosen at, and moves sideways */
+  .s-staff {
+    overflow-x: auto;
+  }
+
+  .s-staff .staff {
+    min-width: 540px;
+  }
+}
+
+/* The page narrow, whatever the window: its parts under one another */
+@container (max-width: 700px) {
+  .s-cols {
+    gap: 20px 28px;
+  }
+}
+
+@media print {
+  .studio {
+    position: static;
+    display: block;
+    background: none;
+    overflow: visible;
+  }
+
+  .studio > :not(.print-chart) {
+    display: none !important;
+  }
+
+  /* On paper everything is black, whatever the look on screen; a pedal that moves is drawn heavier */
+  .studio .print-chart .pedal-glyph {
+    color: #000;
+  }
+
+  .studio .print-chart .pedal-glyph-mark {
+    fill: none;
+  }
+
+  .studio .print-chart .pedal-glyph-changed {
+    stroke: #000;
+    stroke-width: 5.4;
+  }
+
+  .studio .print-chart .staff-signature-mark {
+    fill: none;
+    stroke: #000;
+    stroke-width: 0.6;
+  }
+}
